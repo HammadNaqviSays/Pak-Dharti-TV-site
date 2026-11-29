@@ -24,6 +24,8 @@ export function GET() {
 - [Mandi rates](${u}/en/mandi-rates)
 - [Prayer times](${u}/en/prayer-times)
 - [Currency rates and calculator](${u}/en/rates)
+- [Today in history and today's date](${u}/en/today)
+- [Useful information: official guides on passport and CNIC fees, HEC, IBCC and MOFA attestation, NTN, Punjab driving licence, token tax, Sehat card, helplines and health](${u}/en/help)
 
 ## Key pages (Urdu)
 - [تازہ خبریں](${u}/ur)
@@ -31,12 +33,17 @@ export function GET() {
 - [ڈالر ریٹ](${u}/ur/dollar-rate)
 - [پیٹرول کی قیمت](${u}/ur/petrol-price)
 - [نماز کے اوقات](${u}/ur/prayer-times)
+- [آج کا دن](${u}/ur/today)
+- [مفید معلومات: پاسپورٹ اور شناختی کارڈ کی فیس، HEC، IBCC اور MOFA اٹیسٹیشن، NTN، پنجاب ڈرائیونگ لائسنس، ٹوکن ٹیکس، صحت کارڈ، ہیلپ لائنز اور صحت کی گائیڈز](${u}/ur/help)
 
 ## Feeds and sitemaps
 - RSS (English): ${u}/en/feed.xml
 - RSS (Urdu): ${u}/ur/feed.xml
 - Sitemap: ${u}/sitemap.xml
 - Google News sitemap: ${u}/news-sitemap.xml
+
+## About the guides
+The useful-information guides use official sources only (government and regulator websites, or the NHS for health), show the date they were last checked, and say plainly when a figure comes only from news reports. Health pages are general information, not medical advice.
 
 ## Editorial standards
 Stories are written in our own words from named, credible sources; direct quotes are short and credited; AI tools assist drafting and translation. Read our [editorial policy](${u}/en/editorial-policy) and [about page](${u}/en/about). Corrections: ${u}/en/contact
