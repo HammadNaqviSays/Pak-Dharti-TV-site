@@ -27,7 +27,7 @@ export function SiteHeader({ lang }) {
   return (
     <header className="site-header">
       <SectionNav lang={lang} home={t.home} label={t.menu} moreLabel={t.more}
-        items={[...cats.slice(0, 3).map(toItem), { key: "columns", href: `/${lang}/columns`, label: lang === "ur" ? "کالم" : "Columns" }, ...cats.slice(3, MAIN_COUNT).map(toItem)]}
+        items={[...cats.slice(0, 3).map(toItem), { key: "today", href: `/${lang}/today`, label: lang === "ur" ? "آج کا دن" : "Today" }, { key: "columns", href: `/${lang}/columns`, label: lang === "ur" ? "کالم" : "Columns" }, ...cats.slice(3, MAIN_COUNT).map(toItem)]}
         more={[...cats.slice(MAIN_COUNT).map(toItem),
           { key: "prayer-times", href: `/${lang}/prayer-times`, label: W[lang].prayer },
           { key: "help", href: `/${lang}/help`, label: lang === "ur" ? "مفید معلومات" : "Useful info" },
@@ -93,6 +93,7 @@ export function SiteFooter({ lang }) {
         <div className="wrap">
           <nav className="footer-legal" aria-label="Site information">
             {PAGE_SLUGS.map((p) => <a key={p} href={`/${lang}/${p}`}>{PAGE_TITLES[lang][p]}</a>)}
+            <a href={`/${lang}/today`}>{lang === "ur" ? "آج کا دن" : "Today"}</a>
             <a href={`/${lang}/help`}>{lang === "ur" ? "مفید معلومات" : "Useful information"}</a>
             <a href={`/${lang}/team`}>{lang === "ur" ? "ہماری ٹیم" : "Our team"}</a>
           </nav>
