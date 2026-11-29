@@ -1,5 +1,6 @@
 // Cloudflare entry point: the site itself (built by OpenNext) plus the timetable that Vercel Cron used to run.
 // The timetable is in wrangler.jsonc ("triggers"); each tick asks the site's own cron page to do one job.
+import { AsyncLocalStorage } from "node:async_hooks";
 import site from "./.open-next/worker.js";
 export * from "./.open-next/worker.js";
 
@@ -82,8 +83,36 @@ function out(cached, state) {
   return new Response(cached.body, { status: cached.status, headers: h });
 }
 
+// PER-REQUEST DATABASE CONNECTION (switch DB_PER_REQUEST in wrangler.jsonc; see lib/db.js).
+// Every request gets its own store; lib/db.js opens the database connection inside it on first use; this wrapper closes the connections
+// a few seconds after the answer has been sent (a background page rebuild may still need it for a moment).
+const als = globalThis.__pdALS || (globalThis.__pdALS = new AsyncLocalStorage());
+function withRequestDB(handler, env, ctx) {
+  if (env.DB_PER_REQUEST !== "1") return handler();
+  const st = { conn: null, all: [] };
+  const finish = () => ctx.waitUntil(new Promise((r) => setTimeout(r, 8000)).then(() => {
+    const list = st.all; st.all = []; st.conn = null;
+    return Promise.all(list.map((c) => c.close().catch(() => {})));
+  }));
+  return als.run(st, async () => {
+    let res;
+    try { res = await handler(); } catch (e) { finish(); throw e; }
+    if (!res.body || res.status === 101) { finish(); return res; }
+    const { readable, writable } = new TransformStream({ flush() { finish(); } });
+    res.body.pipeTo(writable).catch(() => finish());
+    return new Response(readable, { status: res.status, statusText: res.statusText, headers: res.headers });
+  });
+}
+
 export default {
-  fetch(request, env, ctx) {
+  fetch(request, env, ctx) { return withRequestDB(() => route(request, env, ctx), env, ctx); },
+
+  async scheduled(event, env, ctx) {
+    return scheduledJobs(event, env, ctx);
+  },
+};
+
+function route(request, env, ctx) {
     // One address per page: bare pakdhartitv.com and the test address (*.workers.dev) send visitors and Google to www
     const u = new URL(request.url);
     const test = u.hostname.endsWith(".workers.dev");
@@ -92,9 +121,9 @@ export default {
     }
     if (request.method === "GET" && u.hostname === "www.pakdhartitv.com" && MEDIA.test(u.pathname)) return mediaCached(request, env, ctx);
     return edgeCached(request, env, ctx);
-  },
+}
 
-  async scheduled(event, env, ctx) {
+async function scheduledJobs(event, env, ctx) {
     // every tick: publish any scheduled column whose time has come (cheap database look)
     ctx.waitUntil(env.WORKER_SELF_REFERENCE.fetch(new Request("https://www.pakdhartitv.com/api/cron/publish-scheduled", { headers: { authorization: `Bearer ${env.CRON_SECRET}` } }))
       .then(async (r) => { const x = await r.text(); if (!x.includes('"published":[]')) console.log(`[cron] publish-scheduled -> ${r.status} ${x.slice(0, 200)}`); })
@@ -145,5 +174,4 @@ export default {
         .then(async (r) => console.log(`[cron] ${path} -> ${r.status} ${(await r.text()).slice(0, 300)}`))
         .catch((e) => console.log(`[cron] ${path} failed: ${e?.message}`)),
     );
-  },
-};
+}

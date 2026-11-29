@@ -23,7 +23,9 @@
       "META_PAGES": "[{\"lang\":\"ur\",\"name\":\"Pak Dharti TV\",\"fbPageId\":\"106743165347006\",\"igUserId\":\"17841452831366086\",\"tokenEnv\":\"META_TOKEN_UR\"}]",
       "AI_PROVIDER": "gemini",
       "AI_MODEL": "gemini-flash-lite-latest",
-      "SOCIAL_PAUSED": "true"
+      "SOCIAL_PAUSED": "true",
+      // 1 = every request opens its own database connection (see lib/db.js); 0 = the old shared connection
+      "DB_PER_REQUEST": "0"
   },
   // page cache (ids are filled in by the build lab, which creates the two stores once)
   "kv_namespaces": [

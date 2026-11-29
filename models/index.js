@@ -245,24 +245,40 @@ const JobSchema = new Schema({
 }, { timestamps: true });
 JobSchema.index({ status: 1, lastDate: 1 });
 
-export const Article = mongoose.models.Article || mongoose.model("Article", ArticleSchema);
-export const Job = mongoose.models.Job || mongoose.model("Job", JobSchema);
-export const Campaign = mongoose.models.Campaign || mongoose.model("Campaign", CampaignSchema);
-export const SourceItem = mongoose.models.SourceItem || mongoose.model("SourceItem", SourceItemSchema);
-export const DailyStat = mongoose.models.DailyStat || mongoose.model("DailyStat", DailyStatSchema);
-export const Traffic = mongoose.models.Traffic || mongoose.model("Traffic", TrafficSchema);
-export const Media = mongoose.models.Media || mongoose.model("Media", MediaSchema);
-export const Message = mongoose.models.Message || mongoose.model("Message", MessageSchema);
+// Each web request can have its own database connection (see lib/db.js: DB_PER_REQUEST). The exported models below are thin stand-ins:
+// inside such a request they use that request's connection, anywhere else (scripts, the shared connection) the ordinary model.
+const ALS = () => globalThis.__pdALS;
+function lazyModel(name, schema) {
+  const base = mongoose.models[name] || mongoose.model(name, schema);
+  const pick = () => {
+    const c = ALS()?.getStore()?.conn;
+    return c && c.readyState === 1 ? (c.models[name] || c.model(name, schema)) : base;
+  };
+  return new Proxy(base, {
+    get(_t, prop) { const m = pick(); const v = Reflect.get(m, prop, m); return typeof v === "function" ? v.bind(m) : v; },
+    construct(_t, args) { const M = pick(); return new M(...args); },
+    has(_t, prop) { return prop in pick(); },
+  });
+}
+
+export const Article = lazyModel("Article", ArticleSchema);
+export const Job = lazyModel("Job", JobSchema);
+export const Campaign = lazyModel("Campaign", CampaignSchema);
+export const SourceItem = lazyModel("SourceItem", SourceItemSchema);
+export const DailyStat = lazyModel("DailyStat", DailyStatSchema);
+export const Traffic = lazyModel("Traffic", TrafficSchema);
+export const Media = lazyModel("Media", MediaSchema);
+export const Message = lazyModel("Message", MessageSchema);
 const SocialQueueSchema = new Schema({
   lang: { type: String, default: "ur" }, slug: String, wantFb: Boolean, wantIg: Boolean,
   media: String, fbText: String, fbComment: String, igText: String,
   status: { type: String, enum: ["queued", "posting", "done", "failed", "cancelled"], default: "queued", index: true },
   claimAt: Date, error: String, result: Schema.Types.Mixed, postedAt: Date,
 }, { timestamps: true });
-export const SocialQueue = mongoose.models.SocialQueue || mongoose.model("SocialQueue", SocialQueueSchema);
-export const Setting = mongoose.models.Setting || mongoose.model("Setting", SettingSchema);
-export const Person = mongoose.models.Person || mongoose.model("Person", PersonSchema);
-export const PersonCutout = mongoose.models.PersonCutout || mongoose.model("PersonCutout", PersonCutoutSchema);
+export const SocialQueue = lazyModel("SocialQueue", SocialQueueSchema);
+export const Setting = lazyModel("Setting", SettingSchema);
+export const Person = lazyModel("Person", PersonSchema);
+export const PersonCutout = lazyModel("PersonCutout", PersonCutoutSchema);
 
 // Reel audio/video are kept here in pieces (not in Blob, whose free limit is used up) only until the reel is posted.
 const ReelFileSchema = new Schema({ reel: { type: Schema.Types.ObjectId, index: true }, kind: String, part: Number, data: Buffer });
@@ -272,6 +288,6 @@ const ReelEditSchema = new Schema({
   reel: { type: Schema.Types.ObjectId, index: true }, scene: Number, kind: String, // text | picture | clip | extra | suggest | addLine | deleteLine
   before: String, after: String, note: String,
 }, { timestamps: true });
-export const ReelEdit = mongoose.models.ReelEdit || mongoose.model("ReelEdit", ReelEditSchema);
-export const ReelFile = mongoose.models.ReelFile || mongoose.model("ReelFile", ReelFileSchema);
-export const Reel = mongoose.models.Reel || mongoose.model("Reel", ReelSchema);
+export const ReelEdit = lazyModel("ReelEdit", ReelEditSchema);
+export const ReelFile = lazyModel("ReelFile", ReelFileSchema);
+export const Reel = lazyModel("Reel", ReelSchema);

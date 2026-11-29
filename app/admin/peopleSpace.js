@@ -1,6 +1,6 @@
 "use server";
 import { isLoggedIn } from "@/lib/session";
-import { connectDB } from "@/lib/db";
+import { connectDB, dbHandle } from "@/lib/db";
 import mongoose from "mongoose";
 import { PersonCutout } from "@/models";
 import { putCutout } from "@/lib/cutoutBlob";
@@ -30,8 +30,7 @@ export async function moveCutoutsAction(batch = 30) {
  *  copy the small records to a temporary collection, drop the big one (that frees the file), put the records back, drop the copy. */
 export async function reclaimCutoutDiskAction() {
   if (!(await isLoggedIn())) return { error: "Not logged in" };
-  await connectDB();
-  const db = mongoose.connection.db;
+  const db = await dbHandle();
   const coll = db.collection("personcutouts");
   const docs = await coll.find({}).toArray();
   if (docs.some((d) => d.data)) return { error: "Some cut-outs are still in the database. Move them first." };
