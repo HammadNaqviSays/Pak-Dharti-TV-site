@@ -1,0 +1,23 @@
+# Read-only: opens the live site as a stranger and checks that private paths stay closed.
+name: sec-live
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          B=https://www.pakdhartitv.com
+          for p in /admin /admin/info /api/admin/export?type=articles /api/admin/inject /api/cron/process /api/cron/social /api/cron/ingest /api/img?u=https://example.com/a.jpg /.env /.git/config /wrangler.jsonc /package.json /_next/static/../../.env /api/admin/card-preview; do
+            c=$(curl -s -m 40 -o body.txt -w "%{http_code}" "$B$p"); echo "$c $p $(head -c 60 body.txt | tr '\n' ' ')"
+          done
+          echo "--- POST cron/admin without key"
+          for p in /api/admin/inject /api/admin/articles/000000000000000000000000/approve; do echo "$(curl -s -m 40 -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' $B$p) POST $p"; done
+          echo "--- headers"; curl -sI -m 40 $B/en | grep -iE "^(strict-transport|x-frame|x-content-type|referrer-policy|permissions-policy|content-security|server|x-powered|cf-cache|access-control)" 
+          echo "--- http to https"; curl -sI -m 40 http://www.pakdhartitv.com/en | head -3
+          echo "--- apex redirect"; curl -sI -m 40 https://pakdhartitv.com/en | head -3
+          echo "--- CORS probe"; curl -sI -m 40 -H "Origin: https://evil.example" $B/api/hit | grep -i "access-control" || echo "no ACAO header"
+          echo "--- admin cookie flags / login page"; curl -sI -m 40 $B/admin | grep -iE "set-cookie|cache-control|x-robots" || true
+          echo "--- robots admin"; curl -s -m 40 $B/robots.txt | grep -iE "admin|api" | head
