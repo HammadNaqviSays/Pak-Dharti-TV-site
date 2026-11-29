@@ -1,29 +1,28 @@
 name: video-check
 on:
   workflow_dispatch:
+  push:
+    paths: [".github/workflows/video-check.yml"]
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - name: SEO probe
+      - name: Wait for deploy then probe
         run: |
           S=https://www.pakdhartitv.com
           UA="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
-          g() { curl -sS -L -A "$UA" --max-time 30 -w "\nHTTP:%{http_code} TIME:%{time_total}s SIZE:%{size_download}\n" "$@"; }
-          echo "#### robots.txt"; g $S/robots.txt | head -30
-          echo "#### sitemap.xml"; g $S/sitemap.xml -o sm.xml | tail -1; grep -c "<loc>" sm.xml; grep -o "<loc>[^<]*</loc>" sm.xml | head -12; grep -o "hreflang" sm.xml | wc -l
-          echo "#### apex redirect"; curl -sS -o /dev/null -w "%{http_code} -> %{redirect_url}\n" http://pakdhartitv.com/; curl -sS -o /dev/null -w "%{http_code} -> %{redirect_url}\n" https://pakdhartitv.com/; curl -sS -o /dev/null -w "%{http_code} -> %{redirect_url}\n" $S/
-          for p in /ur /en /ur/help; do
-            echo "#### PAGE $p"; g $S$p -o p.html | tail -1
-            for t in "<title>[^<]*" '<meta name="description"[^>]*' '<link rel="canonical"[^>]*' '<link rel="alternate"[^>]*hreflang[^>]*' '<meta property="og:[a-z:]*"[^>]*' '<meta name="twitter:[a-z:]*"[^>]*' '<meta name="robots"[^>]*' '<html[^>]*' '<meta name="viewport"[^>]*'; do grep -oE "$t" p.html | head -4 | cut -c1-200; done
-            echo "h1 count: $(grep -o '<h1' p.html | wc -l)  h2: $(grep -o '<h2' p.html | wc -l)  img: $(grep -o '<img' p.html | wc -l)  img-no-alt: $(grep -oE '<img[^>]*>' p.html | grep -vc 'alt=')"
-            echo "jsonld types: $(grep -oE '"@type":"[A-Za-z]+"' p.html | sort | uniq -c | tr '\n' ' ')"
+          for i in $(seq 1 40); do
+            C=$(curl -sS -o /dev/null -A "$UA" -w "%{http_code}" --max-time 20 $S/favicon.ico || echo 000)
+            echo "favicon.ico: $C (try $i)"; [ "$C" = 200 ] && break; sleep 30
           done
-          echo "#### latest article"
-          U=$(grep -oE 'href="/ur/news/[^"]+"' p.html | head -1 | cut -d'"' -f2); [ -z "$U" ] && { g $S/ur -o h.html >/dev/null; U=$(grep -oE 'href="/ur/news/[^"]+"' h.html | head -1 | cut -d'"' -f2); }
-          echo "article: $U"; g "$S$U" -o a.html | tail -1
-          for t in "<title>[^<]*" '<meta name="description"[^>]*' '<link rel="canonical"[^>]*' '<meta property="og:image"[^>]*' '<meta property="article:[a-z_:]*"[^>]*'; do grep -oE "$t" a.html | head -3 | cut -c1-220; done
-          echo "jsonld types: $(grep -oE '"@type":"[A-Za-z]+"' a.html | sort | uniq -c | tr '\n' ' ')"
-          echo "h1: $(grep -o '<h1' a.html | wc -l) img-no-alt: $(grep -oE '<img[^>]*>' a.html | grep -vc 'alt=')"
-          echo "#### other"; for p in /ur/news /ur/about /ur/contact /rss.xml /ur/rss.xml /feed.xml /news-sitemap.xml /ads.txt /.well-known/security.txt /manifest.webmanifest /favicon.ico /404-test-xyz; do printf "%s " $p; curl -sS -o /dev/null -A "$UA" -w "%{http_code}\n" --max-time 20 $S$p; done
-          echo "#### headers"; curl -sSI -A "$UA" $S/ur | grep -iE "cache-control|content-encoding|strict-transport|x-frame|content-security|x-content-type|referrer-policy|cf-cache|server|link:" 
+          echo "#### the 9 URLs"
+          for p in /en/news/turkey-and-qatar-sign-mutual-defence-agreement-in-istanbul-028913 /en/news/pakistan-army-chiefs-discuss-defence-cooperation-with-uk-and-turkey-c18f28 /ur/news/weekly-inflation-drops-046-as-fuel-prices-decline-f7a878 /ur/news/european-forces-prepare-drills-for-potential-ukraine-deployment-9e96ce /en/news/tuchel-rejects-club-offers-to-stay-with-england-until-euro-2028-e77f5d /en/news/netflix-october-lineup-brings-star-studded-releases-and-documentaries-717931 /en/news/nab-intensifies-probe-against-pti-leaders-asad-qaiser-and-dr-amjad-ali-d7c7a7 /ur/news/south-africa-counts-votes-in-crucial-election-test-7c9380 /ur/news/world; do
+            for k in 1 2 3; do
+              curl -sS -o /dev/null -A "$UA" -w "%{http_code} %{time_total}s " --max-time 30 $S$p || printf "000 "
+            done; echo " $p"
+          done
+          echo "#### OG image header"
+          curl -sSI -A "$UA" "$S/en/news/turkey-and-qatar-sign-mutual-defence-agreement-in-istanbul-028913/opengraph-image" | grep -iE "^HTTP|x-robots"
+          echo "#### home + feed"
+          for p in /ur /en /ur/feed.xml /sitemap.xml /news-sitemap.xml; do printf "%s " $p; curl -sS -o /dev/null -A "$UA" -w "%{http_code}\n" --max-time 30 $S$p; done
