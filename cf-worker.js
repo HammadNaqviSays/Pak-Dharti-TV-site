@@ -171,7 +171,25 @@ async function scheduledJobs(event, env, ctx) {
     const req = new Request(`https://www.pakdhartitv.com${path}`, { headers: { authorization: `Bearer ${env.CRON_SECRET}` } });
     ctx.waitUntil(
       env.WORKER_SELF_REFERENCE.fetch(req)
-        .then(async (r) => console.log(`[cron] ${path} -> ${r.status} ${(await r.text()).slice(0, 300)}`))
+        .then(async (r) => {
+          const body = await r.text();
+          console.log(`[cron] ${path} -> ${r.status} ${body.slice(0, 300)}`);
+          // a story just went live: open its pages once now, so the first visit (often Google's) is not the slow one
+          if (path.startsWith("/api/cron/process") && body.includes('"published":true')) await warmNewest(env);
+        })
         .catch((e) => console.log(`[cron] ${path} failed: ${e?.message}`)),
     );
+}
+
+// Opens the newest story pages (both languages) one after another through this same Worker, which fills the page cache.
+async function warmNewest(env) {
+  try {
+    const sm = await (await env.WORKER_SELF_REFERENCE.fetch(new Request("https://www.pakdhartitv.com/news-sitemap.xml"))).text();
+    const urls = [...sm.matchAll(/<loc>([^<]*\/news\/[^<]*)<\/loc>/g)].map((m) => m[1]).slice(0, 4);
+    for (const u of urls) {
+      const r = await env.WORKER_SELF_REFERENCE.fetch(new Request(u, { headers: { "user-agent": "PakDhartiWarmup/1.0" } }));
+      await r.arrayBuffer();
+    }
+    console.log(`[warm] ${urls.length} pages`);
+  } catch (e) { console.log(`[warm] failed: ${e?.message}`); }
 }
