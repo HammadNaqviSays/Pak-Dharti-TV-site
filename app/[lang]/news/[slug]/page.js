@@ -8,7 +8,7 @@ import { DICT } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
 import { LANGS } from "@/models";
 import ViewTracker from "@/components/ViewTracker";
-import { resolveVisual } from "@/lib/visual";
+import { libraryPeople } from "@/lib/visual";
 import { ArticleView, ShareBar, Story } from "@/components/Stories";
 import StoryFaq, { faqJsonLd } from "@/components/StoryFaq";
 
@@ -56,7 +56,7 @@ export default async function ArticlePage({ params }) {
   // A story about 2-3 public figures gets a collage of their licensed library photos instead of a stock photo
   let collage = [];
   if ((a.visual?.people?.length || 0) >= 2) {
-    try { collage = (await resolveVisual(a)).people.filter((p) => p.photo).slice(0, 3); } catch { collage = []; }
+    try { collage = (await libraryPeople(a.visual.people)).filter((p) => p.photo).slice(0, 3); } catch { collage = []; }
     if (collage.length < 2) collage = [];
   }
 
