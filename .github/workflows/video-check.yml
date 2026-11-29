@@ -16,11 +16,9 @@ jobs:
             C=$(curl -sS -o /dev/null -A "$UA" -w "%{http_code}" --max-time 20 $S/favicon.ico || echo 000)
             echo "favicon.ico: $C (try $i)"; [ "$C" = 200 ] && break; sleep 30
           done
-          echo "#### cold timing on 10 sitemap articles"
-          curl -sS -A "$UA" $S/sitemap.xml -o sm.xml
-          grep -o "<loc>[^<]*/news/[^<]*</loc>" sm.xml | sed 's/<[^>]*>//g' | shuf -n 10 --random-source=<(yes) > urls.txt
-          while read u; do
-            for k in 1 2; do curl -sS -o /dev/null -A "$UA" -w "%{http_code} %{time_total}s " --max-time 60 "$u" || printf "000 "; done; echo " $u"
-          done < urls.txt
-          echo "#### bad slug x4"
-          for k in 1 2 3 4; do curl -sS -o /dev/null -A "$UA" -w "%{http_code} %{time_total}s\n" --max-time 60 $S/ur/news/world-$RANDOM; done
+          for l in ur en; do
+            curl -sS -A "$UA" -o t_$l.html -w "$l today: %{http_code} %{time_total}s\n" --max-time 60 $S/$l/today
+            grep -o "<title>[^<]*</title>" t_$l.html | head -1
+            sed 's/<[^>]*>/ /g' t_$l.html | tr -s ' ' | grep -o "Today is[^.]*\.\|آج [^۔]*ہے[^۔]*۔" | head -2
+            grep -c "/news/" t_$l.html
+          done
