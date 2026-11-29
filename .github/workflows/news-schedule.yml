@@ -64,4 +64,4 @@ jobs:
         run: |
           UA="Mozilla/5.0 (compatible; PakDhartiWarmup/1.0)"
           curl -sS --max-time 30 -A "$UA" "$SITE/news-sitemap.xml" | grep -o "<loc>[^<]*</loc>" | sed 's/<[^>]*>//g' | head -12 > warm.txt
-          xargs -a warm.txt -P 3 -I{} curl -sS -o /dev/null -A "$UA" --max-time 60 -w "%{http_code} %{time_total}s {}\n" {} || true
+          xargs -a warm.txt -P 1 -I{} curl -sS -o /dev/null -A "$UA" --max-time 60 -w "%{http_code} %{time_total}s {}\n" {} || true

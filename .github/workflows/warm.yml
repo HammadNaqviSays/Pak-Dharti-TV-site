@@ -1,5 +1,5 @@
 name: Warm all pages
-# Opens every page of the sitemap once so the first visit by Google is not slow. Run by hand after a big deploy.
+# Opens the newest stories (news sitemap), one at a time, once so the first visit by Google is not slow. Run by hand after a big deploy.
 on:
   workflow_dispatch: {}
 permissions:
@@ -12,8 +12,8 @@ jobs:
       - run: |
           S=https://www.pakdhartitv.com
           UA="Mozilla/5.0 (compatible; PakDhartiWarmup/1.0)"
-          curl -sS -A "$UA" $S/sitemap.xml | grep -o "<loc>[^<]*</loc>" | sed 's/<[^>]*>//g' > all.txt
+          curl -sS -A "$UA" $S/news-sitemap.xml | grep -o "<loc>[^<]*</loc>" | sed 's/<[^>]*>//g' > all.txt
           wc -l all.txt
-          xargs -a all.txt -P 4 -I{} curl -sS -o /dev/null -A "$UA" --max-time 90 -w "%{http_code} %{time_total}s {}\n" {} > warm.log || true
+          xargs -a all.txt -P 1 -I{} curl -sS -o /dev/null -A "$UA" --max-time 90 -w "%{http_code} %{time_total}s {}\n" {} > warm.log || true
           echo "total: $(wc -l < warm.log)  ok: $(grep -c '^200' warm.log)  slow(>5s): $(awk '$2+0>5' warm.log | wc -l)  bad: $(grep -vc '^200' warm.log)"
           grep -v '^200' warm.log | head -20
