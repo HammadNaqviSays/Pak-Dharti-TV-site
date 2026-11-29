@@ -25,7 +25,7 @@
       "AI_MODEL": "gemini-flash-lite-latest",
       "SOCIAL_PAUSED": "true",
       // 1 = every request opens its own database connection (see lib/db.js); 0 = the old shared connection
-      "DB_PER_REQUEST": "0"
+      "DB_PER_REQUEST": "1"
   },
   // page cache (ids are filled in by the build lab, which creates the two stores once)
   "kv_namespaces": [
