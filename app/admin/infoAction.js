@@ -6,7 +6,7 @@ import { Article, Reel } from "@/models";
 import { prefillPictures } from "@/lib/reelMedia";
 import { makeSlug } from "@/lib/util";
 import { categoryImage } from "@/lib/images";
-import { GUIDE, guideBody } from "@/lib/guideData";
+import { GUIDE, guideBody, guideFaq } from "@/lib/guideData";
 
 /** Publish one checked information story (English + Urdu) on the site. It is not sent to social media by itself: use the card and reel buttons on its preview page. */
 export async function publishGuideAction(key, mode = "publish") {
@@ -20,7 +20,7 @@ export async function publishGuideAction(key, mode = "publish") {
     if (ex) {
       if (mode === "refresh") {
         const t = (lang) => ({ title: g[lang].title, summary: g[lang].summary, body: guideBody(g, lang), metaDescription: g[lang].summary.slice(0, 155) });
-        await Article.updateOne({ _id: ex._id }, { $set: { "translations.en": t("en"), "translations.ur": t("ur") } });
+        await Article.updateOne({ _id: ex._id }, { $set: { "translations.en": t("en"), "translations.ur": t("ur"), ...(g.faqBox ? { faq: guideFaq(g) } : {}) } });
         return { ok: true, id: String(ex._id), slug: ex.slug, status: ex.status, msg: "Text updated" };
       }
       if (mode === "publish" && ex.status !== "published") { await Article.updateOne({ _id: ex._id }, { $set: { status: "published", publishedAt: new Date() } }); revalidatePath("/admin/info"); return { ok: true, id: String(ex._id), slug: ex.slug, status: "published", msg: "Published" }; }
@@ -31,7 +31,7 @@ export async function publishGuideAction(key, mode = "publish") {
       slug: makeSlug(g.en.title), origin: "manual", contentType: "feature", category: "pakistan",
       translations: { en: tr("en"), ur: tr("ur") }, tags: [tag, ...g.tags], image: categoryImage("pakistan"),
       sources: g.sources.map(([name, url]) => ({ name, url })),
-      status: mode === "publish" ? "published" : "draft", ...(mode === "publish" ? { publishedAt: new Date() } : {}), disclosure: { aiGenerated: false, humanReviewed: true, reviewedBy: "Pak Dharti TV desk" },
+      ...(g.faqBox ? { faq: guideFaq(g) } : {}), status: mode === "publish" ? "published" : "draft", ...(mode === "publish" ? { publishedAt: new Date() } : {}), disclosure: { aiGenerated: false, humanReviewed: true, reviewedBy: "Pak Dharti TV desk" },
     });
     revalidatePath("/admin/info");
     return { ok: true, id: String(a._id), slug: a.slug, status: a.status, msg: mode === "publish" ? "Published" : "Draft is ready" };

@@ -1,0 +1,18 @@
+# Publishes the checked information entries named in KEYS (one-off, by hand).
+name: guide-publish
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      KEYS: passport-fee,nadra-fees,gain-weight,lose-weight
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund 2>&1 | tail -1
+      - run: node scripts/guide-publish.mjs
