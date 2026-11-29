@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 10
     env:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
-      KEYS: height-growth,clear-skin-acne
+      KEYS: passport-fee,nadra-fees,gain-weight,lose-weight,hec-attestation,ibcc-attestation,mofa-apostille,height-growth,clear-skin-acne,ntn-registration,driving-licence-punjab,sehat-card-punjab,token-tax-punjab
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
