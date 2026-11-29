@@ -97,6 +97,14 @@ export default async function ArticlePage({ params }) {
           <ShareBar lang={lang} url={`${SITE.url}/${lang}/news/${slug}`} title={x.title} />
         </ArticleView>
         <StoryFaq faq={a.faq} lang={lang} />
+        {(() => {
+          // readers of a rates story want today's live figure: one clear link to the page that always has it (the top stories are mostly these)
+          const hay = `${a.translations?.en?.title || ""} ${a.translations?.ur?.title || ""}`.toLowerCase();
+          const L = /gold|silver|سونا|چاندی/.test(hay) ? ["gold-rate", "🪙", "سونے اور چاندی کا آج کا ریٹ", "Today's gold and silver rate"]
+            : /petrol|diesel|پیٹرول|ڈیزل/.test(hay) ? ["petrol-price", "⛽", "پیٹرول اور ڈیزل کی آج کی قیمت", "Today's petrol and diesel price"]
+            : /dollar|rupee|ڈالر|روپے/.test(hay) ? ["dollar-rate", "💵", "ڈالر کا آج کا ریٹ", "Today's dollar rate"] : null;
+          return L ? <p style={{ margin: "18px 0", fontWeight: 700 }}><a href={`/${lang}/${L[0]}`}>{L[1]} {lang === "ur" ? L[2] : L[3]} →</a></p> : null;
+        })()}
         <AdSlot name="inArticle" />
 
         {related.length > 0 && (
