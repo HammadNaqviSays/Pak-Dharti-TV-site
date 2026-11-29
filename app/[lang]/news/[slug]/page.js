@@ -44,6 +44,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function ArticlePage({ params }) {
+  const T0 = Date.now();
   const { lang, slug } = await params;
   if (!DICT[lang]) notFound();
   const a = await getArticle(slug);
@@ -59,6 +60,7 @@ export default async function ArticlePage({ params }) {
     if (collage.length < 2) collage = [];
   }
 
+  console.log(`[t] article-data ${Date.now() - T0}ms`);
   const pageUrl = `${SITE.url}/${lang}/news/${slug}`;
   const absImg = (u) => (u ? (/^https?:/i.test(u) ? u : `${SITE.url}${u.startsWith("/") ? "" : "/"}${u}`) : undefined);
   const jsonLd = {

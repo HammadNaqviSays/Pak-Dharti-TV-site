@@ -21,6 +21,6 @@ jobs:
           date -u
           echo "requests seen: $(grep -c ' - Ok @\| - Canceled @\| - Exception' /tmp/tail.txt)"
           echo "---- cron and errors"; grep -n -A3 "\[cron\]\|scheduled\|(error)\|Exception\|/api/cron" /tmp/tail.txt | cut -c1-500 | head -80
-          echo "---- db timings"; grep -E "\[db\]" /tmp/tail.txt | cut -c1-200 | sort | uniq -c | sort -rn | head -30
+          echo "---- db timings"; grep -E "\[db\]|\[t\]" /tmp/tail.txt | cut -c1-200 | sort | uniq -c | sort -rn | head -30
           echo "---- request outcomes"; grep -E " - (Ok|Canceled|Exception)" /tmp/tail.txt | sed -E 's/.*(GET|POST) ([^ ]+) - ([A-Za-z]+).*/\3/' | sort | uniq -c
           echo "---- sample"; grep -E "(GET|POST) .*news" /tmp/tail.txt | head -8 | cut -c1-220
