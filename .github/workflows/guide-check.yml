@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          for u in pakistan-e-passport-fees-36-and-72-pages-5-and-10-years-normal-and-urg-a74a32 hec-degree-attestation-online-steps-rs-3000-fee-and-documents-needed-b18b0b ibcc-attestation-and-equivalence-matric-and-intermediate-certificates--9fff63 mofa-apostille-and-attestation-fees-steps-and-what-to-attest-first-dd0395; do
+          for u in can-you-increase-your-height-what-is-possible-and-what-is-a-myth-163255 how-to-get-clearer-skin-simple-acne-care-that-works-from-the-nhs-d67db3 pakistan-e-passport-fees-36-and-72-pages-5-and-10-years-normal-and-urg-a74a32 nadra-fees-2026-first-cnic-free-smart-id-card-juvenile-card-and-b-form-9b76a8 how-to-gain-weight-in-a-healthy-way-what-the-nhs-advises-9eb9c4; do
             for l in en ur; do
               c=$(curl -s -m 60 -o p.html -w "%{http_code} %{time_total}s" "https://www.pakdhartitv.com/$l/news/$u")
               echo "$l $c faqld=$(grep -o '"FAQPage"' p.html | wc -l) noindex=$(grep -oi 'noindex' p.html | wc -l) roman=$(grep -c "ur-Latn" p.html) ${u:0:22}"
