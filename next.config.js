@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 module.exports = {
+  poweredByHeader: false,
   // Photos are shrunk in the browser first; this leaves headroom for the upload
   experimental: { serverActions: { bodySizeLimit: "5mb", allowedOrigins: ["www.pakdhartitv.com", "pakdhartitv.com"] } },
   // Fonts and brand images never change at the same URL: let browsers and the CDN cache them for a year
