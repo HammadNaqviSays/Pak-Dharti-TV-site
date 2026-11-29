@@ -16,13 +16,11 @@ jobs:
             C=$(curl -sS -o /dev/null -A "$UA" -w "%{http_code}" --max-time 20 $S/favicon.ico || echo 000)
             echo "favicon.ico: $C (try $i)"; [ "$C" = 200 ] && break; sleep 30
           done
-          echo "#### the 9 URLs"
-          for p in /en/news/turkey-and-qatar-sign-mutual-defence-agreement-in-istanbul-028913 /en/news/pakistan-army-chiefs-discuss-defence-cooperation-with-uk-and-turkey-c18f28 /ur/news/weekly-inflation-drops-046-as-fuel-prices-decline-f7a878 /ur/news/european-forces-prepare-drills-for-potential-ukraine-deployment-9e96ce /en/news/tuchel-rejects-club-offers-to-stay-with-england-until-euro-2028-e77f5d /en/news/netflix-october-lineup-brings-star-studded-releases-and-documentaries-717931 /en/news/nab-intensifies-probe-against-pti-leaders-asad-qaiser-and-dr-amjad-ali-d7c7a7 /ur/news/south-africa-counts-votes-in-crucial-election-test-7c9380 /ur/news/world; do
-            for k in 1 2 3; do
-              curl -sS -o /dev/null -A "$UA" -w "%{http_code} %{time_total}s " --max-time 30 $S$p || printf "000 "
-            done; echo " $p"
-          done
-          echo "#### OG image header"
-          curl -sSI -A "$UA" "$S/en/news/turkey-and-qatar-sign-mutual-defence-agreement-in-istanbul-028913/opengraph-image" | grep -iE "^HTTP|x-robots"
-          echo "#### home + feed"
-          for p in /ur /en /ur/feed.xml /sitemap.xml /news-sitemap.xml; do printf "%s " $p; curl -sS -o /dev/null -A "$UA" -w "%{http_code}\n" --max-time 30 $S$p; done
+          echo "#### cold timing on 10 sitemap articles"
+          curl -sS -A "$UA" $S/sitemap.xml -o sm.xml
+          grep -o "<loc>[^<]*/news/[^<]*</loc>" sm.xml | sed 's/<[^>]*>//g' | shuf -n 10 --random-source=<(yes) > urls.txt
+          while read u; do
+            for k in 1 2; do curl -sS -o /dev/null -A "$UA" -w "%{http_code} %{time_total}s " --max-time 60 "$u" || printf "000 "; done; echo " $u"
+          done < urls.txt
+          echo "#### bad slug x4"
+          for k in 1 2 3 4; do curl -sS -o /dev/null -A "$UA" -w "%{http_code} %{time_total}s\n" --max-time 60 $S/ur/news/world-$RANDOM; done
