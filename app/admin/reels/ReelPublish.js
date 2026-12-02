@@ -72,7 +72,7 @@ export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
   async function copy(what) {
     let t; try { t = await load(); } catch { setMsg("❌ No response from the server. Press Ctrl+Shift+R, then try again."); return; }
     if (!t || t.error) { setMsg(`❌ ${t?.error || "Could not load the text"}`); return; }
-    const v = what === "title" ? t.title : what === "tags" ? t.tags : what === "link" ? t.url : t.text;
+    const v = what === "title" ? t.title : what === "tags" ? t.tags : what === "link" ? t.url : what === "yt" ? t.yt : what === "tt" ? t.titleTags : t.text;
     try { await navigator.clipboard.writeText(v); setCopied(what); setTimeout(() => setCopied(""), 2500); } catch { setMsg("Could not copy. Please select the text manually."); }
   }
   const B = { padding: ".45rem .8rem", borderRadius: 8, border: "1px solid #bbb", background: "#fff", cursor: "pointer", fontSize: ".95rem" };
@@ -117,6 +117,8 @@ export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
         <button type="button" style={B} onClick={() => copy("tags")}>{copied === "tags" ? "✅ Copy hashtags" : "Copy hashtags"}</button>
         <button type="button" style={B} onClick={() => copy("link")}>{copied === "link" ? "✅ Copy link" : "Copy link"}</button>
         <button type="button" style={B} onClick={() => copy("all")}>{copied === "all" ? "✅ Copied" : "Copy everything (title + link + hashtags)"}</button>
+        <button type="button" style={{ ...B, background: "#fff4f4", borderColor: "#c00", fontWeight: 600 }} onClick={() => copy("yt")} title="Title + English hashtags, under 100 characters, ending with #PakDhartiTV and the Urdu Pak Dharti TV tag">{copied === "yt" ? `✅ Copied for YouTube${tx?.ytLen ? ` (${tx.ytLen} characters)` : ""}` : "Copy for YouTube (under 100)"}</button>
+        <button type="button" style={B} onClick={() => copy("tt")} title="Title on top, English hashtags below, plus both Pak Dharti TV tags">{copied === "tt" ? "✅ Copied title + tags" : "Copy title + tags"}</button>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: ".5rem", marginTop: ".5rem" }}>
         <a className="btn secondary" href={`/api/reels/${id}/video?download=1`}>Download video</a>
