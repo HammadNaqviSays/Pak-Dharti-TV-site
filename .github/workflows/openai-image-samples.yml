@@ -1,0 +1,47 @@
+# Read-only: makes a few sample pictures (about 6 cents in total) and keeps them as a downloadable artifact. Never prints the key. Run by hand.
+name: openai-image-samples
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Make the sample pictures
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          import os, json, base64, urllib.request, urllib.error
+          key = os.environ.get("OPENAI_API_KEY", "")
+          print(f"::add-mask::{key}")
+          STYLE = "Photorealistic editorial news-illustration photo, natural light, clean composition, vertical 9:16 framing, subject in the upper two thirds with calm space at the bottom. Strictly NO text, letters, numbers, signs, captions, watermarks or logos anywhere. NO real or recognisable person, no celebrity or politician look-alike, no children, no violence or injury, no flags or party symbols. Any people are small, far away or seen from behind. Scene: "
+          briefs = [
+            ("court", "low", "Exterior of a large modern high court building in Islamabad on a bright morning, wide stone steps, lawyers in black coats walking up the steps seen from far away, a few police vans parked at the side."),
+            ("gate", "low", "A closed tall black iron gate of a large private house with yellow police tape across it and metal barricades in front, two police officers seen from behind, green hills in the background, early morning light."),
+            ("press", "low", "A wooden podium with many microphones outside a building, a crowd of men in shalwar kameez seen from behind listening, shallow depth of field, soft daylight."),
+            ("crowd", "low", "A large evening crowd gathered on a wide road, people seen from behind with raised hands, orange sunset sky, a few police in the distance."),
+            ("gavel", "low", "A wooden judge's gavel and brass scales of justice on a dark polished courtroom desk, blurred courtroom with benches in the background, warm light."),
+            ("cell", "low", "A bare prison cell with a narrow bed and one small barred window letting in a shaft of light, empty, cold colours."),
+            ("gavel_medium", "medium", "A wooden judge's gavel and brass scales of justice on a dark polished courtroom desk, blurred courtroom with benches in the background, warm light."),
+            ("court_medium", "medium", "Exterior of a large modern high court building in Islamabad on a bright morning, wide stone steps, lawyers in black coats walking up the steps seen from far away, a few police vans parked at the side."),
+          ]
+          for name, q, b in briefs:
+              body = json.dumps({"model": "gpt-image-2.5-flare", "prompt": STYLE + b, "size": "1024x1536", "quality": q, "output_format": "jpeg", "n": 1}).encode()
+              req = urllib.request.Request("https://api.openai.com/v1/images/generations", body, {"Authorization": "Bearer " + key, "content-type": "application/json"})
+              try:
+                  j = json.load(urllib.request.urlopen(req, timeout=150))
+                  open(f"out/{name}.jpg", "wb").write(base64.b64decode(j["data"][0]["b64_json"]))
+                  print(name, q, "ok", j.get("usage", {}).get("output_tokens"))
+              except urllib.error.HTTPError as e:
+                  print(name, q, "HTTP", e.code)
+              except Exception as e:
+                  print(name, q, "failed", type(e).__name__)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samples
+          path: out/
+          retention-days: 3
