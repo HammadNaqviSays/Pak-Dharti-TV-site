@@ -1,0 +1,37 @@
+# Read-only: asks OpenAI for ONE small picture and prints only the result (status, error code, picture size). Never prints the key. Run by hand.
+name: openai-image-test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: One test picture
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, base64, urllib.request, urllib.error
+          key = os.environ.get("OPENAI_API_KEY", "")
+          print("key present:", bool(key), "| length:", len(key))
+          if not key: raise SystemExit(1)
+          print(f"::add-mask::{key}")
+          for model in ("gpt-image-2.5-flare",):
+              body = json.dumps({"model": model, "prompt": "A calm village street at sunrise, simple flat illustration, no text, no people", "size": "1024x1536", "quality": "low", "output_format": "jpeg", "n": 1}).encode()
+              req = urllib.request.Request("https://api.openai.com/v1/images/generations", body, {"Authorization": "Bearer " + key, "content-type": "application/json"})
+              try:
+                  r = urllib.request.urlopen(req, timeout=120)
+                  j = json.load(r)
+                  b = base64.b64decode(j["data"][0]["b64_json"])
+                  print(model, "-> HTTP", r.status, "| picture bytes:", len(b), "| jpeg:", b[:2] == b"\xff\xd8", "| usage:", json.dumps(j.get("usage", {}))[:200])
+              except urllib.error.HTTPError as e:
+                  try: err = json.load(e).get("error", {})
+                  except Exception: err = {}
+                  code = err.get("code") or err.get("type")
+                  msg = "" if code == "invalid_api_key" else str(err.get("message", ""))[:300]
+                  print(model, "-> HTTP", e.code, "| code:", code, "|", msg)
+              except Exception as e:
+                  print(model, "-> failed:", type(e).__name__)
+          PY
