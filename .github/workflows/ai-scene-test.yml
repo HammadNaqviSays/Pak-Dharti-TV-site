@@ -21,7 +21,7 @@ jobs:
       - run: |
           mkdir out
           q="op=ai-scene"; [ -n "$SLUG" ] && q="$q&slug=$SLUG"
-          curl -sS --max-time 400 -H "authorization: Bearer $TOKEN" "$SITE/api/cron/people?$q" -o out/r.json
+          curl -sS --max-time 400 -H "x-cron-token: $TOKEN" "$SITE/api/cron/people?$q" -o out/r.json
           python3 - <<'P'
           import json,urllib.request
           j=json.load(open("out/r.json")); print(json.dumps(j,indent=1)[:2500])
