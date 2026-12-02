@@ -8,7 +8,7 @@ on:
         required: false
         default: ""
 permissions:
-  contents: read
+  contents: write
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -28,5 +28,8 @@ jobs:
           for i,o in enumerate(j.get("out",[])):
               if o.get("url"): urllib.request.urlretrieve(o["url"],f"out/s{i}.jpg")
           P
-      - uses: actions/upload-artifact@v4
-        with: { name: ai-scenes, path: out }
+      - name: Park the test pictures on a temporary branch
+        run: |
+          cd out && rm -f r.json && ls *.jpg >/dev/null 2>&1 || exit 0
+          git init -q && git checkout -q -b ai-test-pics && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm pics
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ai-test-pics
