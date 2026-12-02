@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { isLoggedIn } from "@/lib/session";
 import { connectDB, freshDB } from "@/lib/db";
 import { Reel } from "@/models";
-import { reelTexts, postReelTo } from "@/lib/reelPublish";
+import { reelTexts, postReelTo, youtubeTextsFor } from "@/lib/reelPublish";
 
 /** One button: post this reel to one platform. Returns { ok, msg }. */
 async function postReelAction_(id, platform) {
@@ -59,3 +59,15 @@ export async function scheduleReelAction(id, iso) {
 
 /** a database call that never answers must not leave the button waiting for ever */
 function guard(p, ms = 25000) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("The database did not answer in time. Please try again.")), ms))]); }
+
+/** The YouTube texts of one reel (made at once, no waiting on anything else). */
+export async function youtubeTextsAction(id) {
+  try {
+    return await guard((async () => {
+      if (!(await isLoggedIn())) return { error: "Login again" };
+      freshDB(); await connectDB();
+      const reel = await Reel.findById(id).lean();
+      return reel ? await youtubeTextsFor(reel) : { error: "Not found" };
+    })());
+  } catch (e) { const m = String(e?.message || e).slice(0, 160); console.error("[youtubeTextsAction]", m); return { error: m }; }
+}

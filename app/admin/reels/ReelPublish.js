@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { postReelAction, reelTextsAction, scheduleReelAction } from "../reelPostAction";
+import { postReelAction, reelTextsAction, scheduleReelAction, youtubeTextsAction } from "../reelPostAction";
 
 const AUTO = [["facebook", "Facebook"], ["instagram", "Instagram"], ["threads", "Threads"], ["bluesky", "Bluesky"]];
 const fmt = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" });
@@ -70,10 +70,12 @@ export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
 
   async function load() { if (!tx) { const t = await reelTextsAction(id); setTx(t); return t; } return tx; }
   const [shown, setShown] = useState(null);   // the text of the last YouTube button, shown in a box so it can always be copied by hand
+  const [yx, setYx] = useState(null);
   async function copy(what) {
-    const had = !!tx;
+    const yt = what === "yt" || what === "tt";
+    const had = yt ? !!yx : !!tx;
     if (!had) setMsg("⏳ Preparing the text… (a few seconds the first time)");
-    let t; try { t = await load(); } catch { setMsg("❌ No response from the server. Press Ctrl+Shift+R, then try again."); return; }
+    let t; try { if (yt) { if (!yx) { const r = await youtubeTextsAction(id); setYx(r); t = r; } else t = yx; } else t = await load(); } catch { setMsg("❌ No response from the server. Press Ctrl+Shift+R, then try again."); return; }
     if (!t || t.error) { setMsg(`❌ ${t?.error || "Could not load the text"}`); return; }
     const v = what === "title" ? t.title : what === "tags" ? t.tags : what === "link" ? t.url : what === "yt" ? t.yt : what === "tt" ? t.titleTags : t.text;
     if (!v) { setMsg("❌ The text was not made. Press Ctrl+Shift+R (the page is old), then try again."); return; }
@@ -123,7 +125,7 @@ export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
         <button type="button" style={B} onClick={() => copy("tags")}>{copied === "tags" ? "✅ Copy hashtags" : "Copy hashtags"}</button>
         <button type="button" style={B} onClick={() => copy("link")}>{copied === "link" ? "✅ Copy link" : "Copy link"}</button>
         <button type="button" style={B} onClick={() => copy("all")}>{copied === "all" ? "✅ Copied" : "Copy everything (title + link + hashtags)"}</button>
-        <button type="button" style={{ ...B, background: "#fff4f4", borderColor: "#c00", fontWeight: 600 }} onClick={() => copy("yt")} title="Title + English hashtags, under 100 characters, ending with #PakDhartiTV and the Urdu Pak Dharti TV tag">{copied === "yt" ? `✅ Copied for YouTube${tx?.ytLen ? ` (${tx.ytLen} characters)` : ""}` : "Copy for YouTube (under 100)"}</button>
+        <button type="button" style={{ ...B, background: "#fff4f4", borderColor: "#c00", fontWeight: 600 }} onClick={() => copy("yt")} title="Title + English hashtags, under 100 characters, ending with #PakDhartiTV and the Urdu Pak Dharti TV tag">{copied === "yt" ? `✅ Copied for YouTube${yx?.ytLen ? ` (${yx.ytLen} characters)` : ""}` : "Copy for YouTube (under 100)"}</button>
         <button type="button" style={B} onClick={() => copy("tt")} title="Title on top, English hashtags below, plus both Pak Dharti TV tags">{copied === "tt" ? "✅ Copied title + tags" : "Copy title + tags"}</button>
       </div>
       {shown && <textarea readOnly value={shown.text} onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} rows={shown.what === "yt" ? 3 : 6} style={{ width: "100%", marginTop: ".5rem", padding: ".5rem", borderRadius: 8, border: "1px solid #bbb", fontSize: "1rem" }} />}
