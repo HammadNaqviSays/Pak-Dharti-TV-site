@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import AdminInstall from "../AdminInstall";
 import { isLoggedIn } from "@/lib/session";
 import { connectDB, freshDB } from "@/lib/db";
-import { Reel } from "@/models";
+import { Reel, Article } from "@/models";
 import { SceneLine } from "./SceneMedia";
 import { makeReelScriptAction, setReelStatusAction, saveReelConfigAction, deleteRejectedReelsAction } from "../reelsAction";
 import DeleteReel from "./DeleteReel";
@@ -38,6 +38,8 @@ export default async function ReelsPage({ searchParams }) {
   const counts = Object.fromEntries((await Reel.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }])).map((x) => [x._id, x.n]));
   const countOf = (t) => (t[2] ? t[2].reduce((a, k) => a + (counts[k] || 0), 0) : Object.values(counts).reduce((a, b) => a + b, 0));
   const list = await Reel.find(tab[2] ? { status: { $in: tab[2] } } : {}).sort({ createdAt: -1 }).limit(200).lean();
+  const arts = Object.fromEntries((await Article.find({ slug: { $in: [...new Set(list.filter((r) => r.videoUrl).map((r) => r.slug))] } }).select("slug tags category socialTags").lean().catch(() => [])).map((x) => [x.slug, x]));
+  const ytFacts = (r) => ({ title: r.title || "", who: (r.scenes || []).map((x) => x.who), kw: (r.scenes || []).map((x) => x.kw), saved: arts[r.slug]?.socialTags?.en || [], tags: arts[r.slug]?.tags || [], category: arts[r.slug]?.category || "" });
   return (
     <>
       <ToastHost />
@@ -84,7 +86,7 @@ export default async function ReelsPage({ searchParams }) {
                   </details>
                   {r.videoUrl && <video src={r.videoUrl} controls playsInline style={{ maxWidth: 240, borderRadius: 8, marginTop: ".5rem" }} />}
                   {r.videoUrl && <div><a className="btn secondary" href={`${r.videoUrl}?download=1`}>Download video</a></div>}
-                  {r.videoUrl && ["ready", "approved", "posted"].includes(r.status) && <ReelPublish id={String(r._id)} keys={keys} posts={JSON.parse(JSON.stringify(r.posts || {}))} postAt={r.postAt ? new Date(r.postAt).toISOString() : ""} postErr={r.postErr || ""} />}
+                  {r.videoUrl && ["ready", "approved", "posted"].includes(r.status) && <ReelPublish id={String(r._id)} yf={ytFacts(r)} keys={keys} posts={JSON.parse(JSON.stringify(r.posts || {}))} postAt={r.postAt ? new Date(r.postAt).toISOString() : ""} postErr={r.postErr || ""} />}
                 </div>
                 <div className="actions">
                   <a className={r.status === "draft" ? "btn publish" : "btn secondary"} href={`/admin/reels/${String(r._id)}`}>{r.status === "draft" ? "Edit script" : "Edit look"}</a>

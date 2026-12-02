@@ -1,13 +1,14 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { postReelAction, reelTextsAction, scheduleReelAction, youtubeTextsAction } from "../reelPostAction";
+import { postReelAction, reelTextsAction, scheduleReelAction } from "../reelPostAction";
+import { youtubeText } from "@/lib/ytText";
 
 const AUTO = [["facebook", "Facebook"], ["instagram", "Instagram"], ["threads", "Threads"], ["bluesky", "Bluesky"]];
 const fmt = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" });
 
 /** Post a finished reel from here: four buttons post by themselves (press twice to be sure); TikTok, YouTube and the WhatsApp channel get the ready text to copy + the video to download. */
-export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
+export default function ReelPublish({ id, yf, keys, posts, postAt, postErr }) {
   const [done, setDone] = useState(posts || {});
   const [armed, setArmed] = useState("");
   const [busy, setBusy] = useState("");
@@ -70,12 +71,12 @@ export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
 
   async function load() { if (!tx) { const t = await reelTextsAction(id); setTx(t); return t; } return tx; }
   const [shown, setShown] = useState(null);   // the text of the last YouTube button, shown in a box so it can always be copied by hand
-  const [yx, setYx] = useState(null);
+  const yx = yf ? youtubeText(yf) : null;   // the YouTube texts are made right here, instantly (no server call)
   async function copy(what) {
     const yt = what === "yt" || what === "tt";
-    const had = yt ? !!yx : !!tx;
+    const had = yt ? true : !!tx;
     if (!had) setMsg("⏳ Preparing the text… (a few seconds the first time)");
-    let t; try { if (yt) { if (!yx) { const r = await youtubeTextsAction(id); setYx(r); t = r; } else t = yx; } else t = await load(); } catch { setMsg("❌ No response from the server. Press Ctrl+Shift+R, then try again."); return; }
+    let t; try { if (yt) t = yx || { error: "No text for this reel" }; else t = await load(); } catch { setMsg("❌ No response from the server. Press Ctrl+Shift+R, then try again."); return; }
     if (!t || t.error) { setMsg(`❌ ${t?.error || "Could not load the text"}`); return; }
     const v = what === "title" ? t.title : what === "tags" ? t.tags : what === "link" ? t.url : what === "yt" ? t.yt : what === "tt" ? t.titleTags : t.text;
     if (!v) { setMsg("❌ The text was not made. Press Ctrl+Shift+R (the page is old), then try again."); return; }
