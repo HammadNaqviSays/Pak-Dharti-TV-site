@@ -26,7 +26,7 @@ jobs:
           import json,urllib.request
           j=json.load(open("out/r.json")); print(json.dumps(j,indent=1)[:2500])
           for i,o in enumerate(j.get("out",[])):
-              if o.get("url"): urllib.request.urlretrieve(o["url"],f"out/s{i}.jpg")
+              if o.get("url"): open(f"out/s{i}.jpg","wb").write(urllib.request.urlopen(urllib.request.Request(o["url"],headers={"User-Agent":"Mozilla/5.0"})).read())
           P
       - name: Park the test pictures on a temporary branch
         run: |
