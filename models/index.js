@@ -218,7 +218,7 @@ const ReelSchema = new Schema({
   audioKey: String,                                          // fingerprint of the words + voice the saved voice-over was made from (same words: the voice is reused, no new quota)
   status: { type: String, default: "scripted", index: true }, // scripted → rendering → ready → approved → posted | failed | rejected
   title: String, caption: String,
-  scenes: [{ _id: false, text: String, kw: String, who: String, src: String, img: String, credit: String,
+  scenes: [{ _id: false, text: String, kw: String, vp: String, who: String, src: String, img: String, credit: String,
     marks: [{ _id: false, i: Number, c: String }], anim: String, size: Number, edited: Boolean,
     pic: String, alt: Number, clip: String, mirror: Boolean, imgFixed: Boolean, extra: [String], extraAt: [Number] }],
   style: { font: String, stroke: String, grade: String, badge: String, noise: String, noiseAmt: String, mirror: Boolean, bgAlpha: Number },

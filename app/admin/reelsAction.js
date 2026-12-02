@@ -166,6 +166,7 @@ export async function saveReelConfigAction(fd) {
     minGapHours: Math.min(12, Math.max(1, Number(fd.get("minGapHours")) || 2)),
     ptiFirst: fd.get("ptiFirst") === "on",
     ownVoice: fd.get("ownVoice") === "on",
+    aiPics: fd.get("aiPics") === "on",
   });
   revalidatePath("/admin/reels");
 }

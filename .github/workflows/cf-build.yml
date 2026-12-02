@@ -64,6 +64,7 @@ jobs:
           WORKER_ENV: ${{ secrets.WORKER_ENV }}
           SOCIAL_EXTRA_ENV: ${{ secrets.SOCIAL_EXTRA_ENV }}
           GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           python3 - <<'PY'
           import os, json
@@ -95,6 +96,7 @@ jobs:
               if k in ("THREADS_TOKEN", "THREADS_USER_ID", "BLUESKY_HANDLE", "BLUESKY_APP_PASSWORD") and v and k not in d: d[k] = v
           if os.environ.get("MONGODB_URI"): d["MONGODB_URI"] = os.environ["MONGODB_URI"]
           if os.environ.get("GH_DISPATCH_TOKEN"): d["GH_DISPATCH_TOKEN"] = os.environ["GH_DISPATCH_TOKEN"]
+          if os.environ.get("OPENAI_API_KEY"): d["OPENAI_API_KEY"] = os.environ["OPENAI_API_KEY"]   # AI reel pictures (optional)
           # internal keys nobody types: made once (random) if the Worker does not have them yet
           import subprocess, secrets as rnd
           have = subprocess.run(["npx", "wrangler", "secret", "list", "--name", "pak-dharti-tv"], capture_output=True, text=True).stdout

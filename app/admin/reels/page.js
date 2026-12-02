@@ -58,6 +58,7 @@ export default async function ReelsPage({ searchParams }) {
           </div>
           <label><input type="checkbox" name="ptiFirst" defaultChecked={cfg.ptiFirst} /> Imran Khan / PTI stories first, from any section</label>
           <label><input type="checkbox" name="ownVoice" defaultChecked={cfg.ownVoice} /> <strong>Pak Dharti TV own voice:</strong> reels never name other news channels (the on-screen credit reads "ذریعہ: پاک دھرتی ٹی وی"). A claim is attributed to the original speaker or institution (e.g. "وزارتِ خزانہ کے مطابق"), or to "ذرائع کے مطابق" when unnamed; interviews use "ایک نجی چینل سے گفتگو میں". Website stories keep their source credits.</label>
+          <label><input type="checkbox" name="aiPics" defaultChecked={cfg.aiPics} /> <strong>AI pictures:</strong> scenes with no named person get an AI-drawn picture (small cost per picture; the credit reads "AI illustration"). Scenes about a named public figure keep their library photo. Needs the OpenAI key on the site; if a picture cannot be made, the normal stock picture is used.</label>
           <div><BusyButton className="btn publish" text="Saving…">Save reel settings</BusyButton></div>
           <small className="hint">The best fresh story (last 24 hours) of the allowed sections is picked: Imran Khan / PTI first, then the most read. Every new script waits as a draft so you can change the words.</small>
         </form>
