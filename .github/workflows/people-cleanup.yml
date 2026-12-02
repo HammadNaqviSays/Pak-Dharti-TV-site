@@ -1,0 +1,19 @@
+# Manual one-off: removes people from the library that only came from news names and are not politicians / judges / soldiers / police (wrong matches such as an old historical "Syed Ali").
+name: People clean-up (news names)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: https://www.pakdhartitv.com
+      TOKEN: ${{ secrets.CRON_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: python scripts/people/cleanup_news.py

@@ -25,6 +25,8 @@ NOTES = []
 POLITICS = {"Q82955", "Q40348", "Q185351", "Q16533", "Q15627169", "Q1930187", "Q43845", "Q372436", "Q3242115", "Q193391", "Q1397808", "Q4964182", "Q131524", "Q15980158"}
 OCC = {"pti": POLITICS, "federal": POLITICS, "judiciary": POLITICS,
        "military": {"Q189290", "Q47064", "Q4991371", "Q1402561"}, "police": {"Q384593", "Q189290", "Q82955", "Q1930187", "Q16533"}}
+# A name that only came from the news (a victim, a local officer, a witness...) may join the library ONLY if the Wikipedia person is a politician, judge, soldier or police officer
+NEWS_OK = POLITICS | OCC["military"] | OCC["police"]
 ACTING = {"Q33999", "Q10800557", "Q2405480", "Q10798782", "Q2259451", "Q4610556", "Q177220", "Q639669", "Q753110"}
 
 
@@ -250,6 +252,8 @@ def main():
         if not e or not e["human"]: skipped += 1; continue
         intl = "international" in groups
         if not intl and e["countries"] and not (e["countries"] & PK_COUNTRIES): skipped += 1; continue
+        if groups == ["news"] and not (e["occ"] & NEWS_OK):   # "Syed Ali" in a rickshaw-blast story must not become some old historical figure with the same name
+            rejected.add(r["qid"]); skipped += 1; continue
         # a seed for a politician / officer must not land on an actor or singer with a similar name
         if is_seed and any(g in OCC for g in groups) and e["occ"] & ACTING and not e["occ"] & POLITICS:
             rejected.add(r["qid"]); skipped += 1; continue

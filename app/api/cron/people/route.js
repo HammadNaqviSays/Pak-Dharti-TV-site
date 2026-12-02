@@ -78,6 +78,10 @@ export async function GET(req) {
     await Setting.updateOne({ key: "peopleQueue" }, { $set: { value: [] } }, { upsert: true });
     return NextResponse.json({ ok: true, names: q });
   }
+  if (op === "news-people") {   // people that exist ONLY because a name appeared in the news (to re-check that they are notable)
+    const list = await Person.find({}, { qid: 1, name: 1, groups: 1, description: 1 }).lean();
+    return NextResponse.json({ ok: true, people: list.filter((p) => p.qid && (p.groups || []).length && (p.groups || []).every((g) => g === "news")).map((p) => ({ qid: p.qid, name: p.name, description: p.description || "" })) });
+  }
   if (op === "fill-urdu") return NextResponse.json({ ok: true, ...(await fillUrdu()) });
   if (op === "names") {
     const list = await Person.find({}, { name: 1, qid: 1 }).lean();
