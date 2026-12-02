@@ -1,0 +1,32 @@
+# Manual test: makes the AI story illustration for the newest stories and saves the pictures as a download. Prints no secrets.
+name: AI story picture test
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "story slug (empty = the newest 3)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE: https://www.pakdhartitv.com
+      TOKEN: ${{ secrets.CRON_TOKEN }}
+      SLUG: ${{ github.event.inputs.slug }}
+    steps:
+      - run: |
+          mkdir out
+          q="op=ai-scene"; [ -n "$SLUG" ] && q="$q&slug=$SLUG"
+          curl -sS --max-time 400 -H "authorization: Bearer $TOKEN" "$SITE/api/cron/people?$q" -o out/r.json
+          python3 - <<'P'
+          import json,urllib.request
+          j=json.load(open("out/r.json")); print(json.dumps(j,indent=1)[:2500])
+          for i,o in enumerate(j.get("out",[])):
+              if o.get("url"): urllib.request.urlretrieve(o["url"],f"out/s{i}.jpg")
+          P
+      - uses: actions/upload-artifact@v4
+        with: { name: ai-scenes, path: out }

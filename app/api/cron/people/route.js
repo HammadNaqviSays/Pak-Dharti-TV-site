@@ -78,6 +78,15 @@ export async function GET(req) {
     await Setting.updateOne({ key: "peopleQueue" }, { $set: { value: [] } }, { upsert: true });
     return NextResponse.json({ ok: true, names: q });
   }
+  if (op === "ai-scene") {   // test: make the story illustration for the newest stories (or ?slug=) and say what happened
+    const { Article } = await import("@/models");
+    const { aiSceneFor, lastAiSceneError } = await import("@/lib/aiScene");
+    const slug = u.searchParams.get("slug");
+    const list = await Article.find(slug ? { slug } : { status: "published", origin: "auto" }, { translations: 1, slug: 1 }).sort({ createdAt: -1 }).limit(slug ? 1 : Math.min(Number(u.searchParams.get("n")) || 3, 5)).lean();
+    const out = [];
+    for (const a of list) { const r = await aiSceneFor(a, { redo: true }); out.push({ slug: a.slug, title: a.translations?.en?.title, url: r?.url || null, err: r ? "" : lastAiSceneError() }); }
+    return NextResponse.json({ ok: true, out });
+  }
   if (op === "news-people") {   // people that exist ONLY because a name appeared in the news (to re-check that they are notable)
     const list = await Person.find({}, { qid: 1, name: 1, groups: 1, description: 1 }).lean();
     return NextResponse.json({ ok: true, people: list.filter((p) => p.qid && (p.groups || []).length && (p.groups || []).every((g) => g === "news")).map((p) => ({ qid: p.qid, name: p.name, description: p.description || "" })) });
