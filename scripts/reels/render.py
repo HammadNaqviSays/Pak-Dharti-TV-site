@@ -119,18 +119,31 @@ TOTAL = vis[-1][1]
 
 
 # ---- backgrounds: cover-crop to 4:5 taller than the frame so the slow zoom has room; fallback is a dark red gradient
-def cover(path, i):
+def cover(path, i, ai=False, cutout=None):
     out = os.path.join(WORK, f"bg{i}.jpg")
     cw, ch = int(W * 1.25), int(H * 1.25)
+    if ai: ch = H        # an AI picture is drawn with its own 30% fade at the bottom: keep its whole height in the frame (no extra room below)
     if path:
         im = Image.open(path).convert("RGB")
         small = im.height < ch or im.width < cw
-        im = ImageOps.fit(im, (cw, ch), Image.LANCZOS, centering=(0.5, 0.28))   # wide pictures: the middle part, made big; keep the top: heads must not be cut
+        im = ImageOps.fit(im, (cw, ch), Image.LANCZOS, centering=(0.5, 0.5 if ai else 0.28))   # wide pictures: the middle part, made big; keep the top: heads must not be cut
         if small: im = im.filter(ImageFilter.UnsharpMask(radius=2, percent=70, threshold=2))   # a small picture made big looks soft: sharpen a little
     else:
         im = Image.new("RGB", (cw, ch)); d = ImageDraw.Draw(im)
         for y in range(ch):
             t = y / ch; d.line([(0, y), (cw, y)], fill=(int(58 - 40 * t), int(14 - 9 * t), int(22 - 14 * t)))
+    if cutout:   # the named person's own library photo, cut out, standing in front of the AI scene (above the caption area)
+        try:
+            cut = Image.open(cutout).convert("RGBA"); bb = cut.getbbox()
+            if bb: cut = cut.crop(bb)
+            th = int(ch * 0.60); tw = int(cut.width * th / cut.height)
+            if tw > int(cw * 0.86): tw = int(cw * 0.86); th = int(cut.height * tw / cut.width)
+            cut = cut.resize((tw, th), Image.LANCZOS)
+            sh = Image.new("RGBA", cut.size, (0, 0, 0, 0)); sh.putalpha(cut.getchannel("A").point(lambda v: int(v * 0.45))); sh = sh.filter(ImageFilter.GaussianBlur(14))
+            x0 = (cw - tw) // 2; y0 = int(ch * 0.70) - th
+            im = im.convert("RGBA"); im.alpha_composite(sh, (x0 + 10, max(0, y0) + 10)); im.alpha_composite(cut, (x0, max(0, y0))); im = im.convert("RGB")
+        except Exception as e:
+            print("cutout skipped:", str(e)[:100])
     im.save(out, quality=90); return out
 bgs = []; clipf = []
 PICBND = {}      # per scene: when each picture starts (so the caption part follows its picture)
@@ -171,7 +184,8 @@ for i, s in enumerate(scenes):
             fc += f"[{last}][{j}:v]xfade=transition=fade:duration=0.2:offset={max(0.1, bnd[j] - 0.05):.2f}[x{j}];"; last = f"x{j}"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *ins, "-filter_complex", fc.rstrip(";"), "-map", f"[{last}]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "17", "-pix_fmt", "yuv420p", cf], check=True)
     clipf.append(cf)
-    bgs.append(cover(p, i) if not cf else cover(None, i))
+    cut_f = fetch(s.get("cutout"), os.path.join(WORK, f"cut{i}")) if (s.get("cutout") and not cf) else None
+    bgs.append(cover(p, i, bool(s.get("ai")) and not extra, cut_f) if not cf else cover(None, i))
 T("pictures prepared")
 
 SIREN = [False for s in scenes]     # the ambulance sound is switched off (the editor did not want it)
