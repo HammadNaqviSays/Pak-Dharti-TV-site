@@ -1,0 +1,16 @@
+# Manual: asks the site to write ONE new reel script now (a draft, nothing is posted), exactly like the button "Write a script for the best fresh story now". Never prints the token.
+name: reel-script-now
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://www.pakdhartitv.com
+      TOKEN: ${{ secrets.CRON_TOKEN }}
+    steps:
+      - name: Write one script
+        run: |
+          echo "script: $(curl -sS --max-time 150 -H "x-cron-token: $TOKEN" "$SITE/api/cron/reels" | head -c 600)"
