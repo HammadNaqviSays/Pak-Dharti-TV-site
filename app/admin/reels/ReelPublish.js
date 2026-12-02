@@ -69,11 +69,17 @@ export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
   const left = AUTO.filter(([k]) => keys?.[k] && !done[k]).length;
 
   async function load() { if (!tx) { const t = await reelTextsAction(id); setTx(t); return t; } return tx; }
+  const [shown, setShown] = useState(null);   // the text of the last YouTube button, shown in a box so it can always be copied by hand
   async function copy(what) {
+    const had = !!tx;
+    if (!had) setMsg("⏳ Preparing the text… (a few seconds the first time)");
     let t; try { t = await load(); } catch { setMsg("❌ No response from the server. Press Ctrl+Shift+R, then try again."); return; }
     if (!t || t.error) { setMsg(`❌ ${t?.error || "Could not load the text"}`); return; }
     const v = what === "title" ? t.title : what === "tags" ? t.tags : what === "link" ? t.url : what === "yt" ? t.yt : what === "tt" ? t.titleTags : t.text;
-    try { await navigator.clipboard.writeText(v); setCopied(what); setTimeout(() => setCopied(""), 2500); } catch { setMsg("Could not copy. Please select the text manually."); }
+    if (!v) { setMsg("❌ The text was not made. Press Ctrl+Shift+R (the page is old), then try again."); return; }
+    if (what === "yt" || what === "tt") setShown({ what, text: v });
+    try { await navigator.clipboard.writeText(v); setCopied(what); setMsg(""); setTimeout(() => setCopied(""), 2500); }
+    catch { setMsg(had ? "Could not copy by itself. The text is in the box below: select it and press Ctrl+C." : "✅ Text is ready. Press the same button once more to copy it (the browser only allows copying right after a click)."); }
   }
   const B = { padding: ".45rem .8rem", borderRadius: 8, border: "1px solid #bbb", background: "#fff", cursor: "pointer", fontSize: ".95rem" };
   return (
@@ -120,6 +126,7 @@ export default function ReelPublish({ id, keys, posts, postAt, postErr }) {
         <button type="button" style={{ ...B, background: "#fff4f4", borderColor: "#c00", fontWeight: 600 }} onClick={() => copy("yt")} title="Title + English hashtags, under 100 characters, ending with #PakDhartiTV and the Urdu Pak Dharti TV tag">{copied === "yt" ? `✅ Copied for YouTube${tx?.ytLen ? ` (${tx.ytLen} characters)` : ""}` : "Copy for YouTube (under 100)"}</button>
         <button type="button" style={B} onClick={() => copy("tt")} title="Title on top, English hashtags below, plus both Pak Dharti TV tags">{copied === "tt" ? "✅ Copied title + tags" : "Copy title + tags"}</button>
       </div>
+      {shown && <textarea readOnly value={shown.text} onFocus={(e) => e.target.select()} onClick={(e) => e.target.select()} rows={shown.what === "yt" ? 3 : 6} style={{ width: "100%", marginTop: ".5rem", padding: ".5rem", borderRadius: 8, border: "1px solid #bbb", fontSize: "1rem" }} />}
       <div style={{ display: "flex", flexWrap: "wrap", gap: ".5rem", marginTop: ".5rem" }}>
         <a className="btn secondary" href={`/api/reels/${id}/video?download=1`}>Download video</a>
         <a className="btn secondary" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">Open TikTok upload</a>
