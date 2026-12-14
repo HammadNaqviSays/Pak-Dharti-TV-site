@@ -50,6 +50,8 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
   const [sendFb, setSendFb] = useState(true);
   const [sendIg, setSendIg] = useState(true);
   const [sendBusy, setSendBusy] = useState(false);
+  const [ready, setReady] = useState(null); // a finished card picture, posted exactly as it is
+  const [readyUrl, setReadyUrl] = useState("");
   const [sendRes, setSendRes] = useState(null);
   const [posted, setPosted] = useState(null); // { fb, ig, at } what this story already has on the pages
   const [force, setForce] = useState(false);
@@ -172,9 +174,13 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
     let stage = "drawing the card";
     try {
       const c = document.createElement("canvas");
-      await drawNewsCard(c, opts("post"));
+      if (ready) {
+        const bmp = await createImageBitmap(ready);
+        c.width = bmp.width; c.height = bmp.height;
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0);
+      } else await drawNewsCard(c, opts("post"));
       stage = "making the image";
-      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", ready ? 0.95 : 0.9));
       if (!blob) throw new Error("image could not be made");
       stage = "sending";
       const fd = new FormData();
@@ -296,6 +302,11 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
             </label>
           </div>
           </details>
+          <div className="cm-person" style={{ display: "grid", gap: ".4rem", margin: ".6rem 0" }}>
+            <strong>Ready-made card (posted exactly as it is)</strong>
+            <label className="cm-inline">Choose a finished card picture: <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; setReady(f); setReadyUrl((u) => { if (u) URL.revokeObjectURL(u); return URL.createObjectURL(f); }); }} /></label>
+            {ready && <div className="cm-row" style={{ alignItems: "center" }}><img src={readyUrl} alt="" height="90" /><span className="hint">This picture will be sent as it is (no text or photo is changed). For Instagram, use 4:5 or 1:1.</span><button type="button" onClick={() => { setReady(null); setReadyUrl(""); }}>Remove</button></div>}
+          </div>
           <div className="cm-actions">
             <button className="btn publish" onClick={() => save([size])} disabled={busy}>{busy ? "Preparing…" : "Download card"}</button>
             <button className="btn secondary" onClick={writeCaption} disabled={capBusy}>{capBusy ? "Writing…" : "Write the post text"}</button>
@@ -353,7 +364,8 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
             </div>
           )}
           {saved && <p className="hint cm-saved">✓ Saved automatically for this story. <button type="button" className="btn secondary" onClick={startOver}>Start over</button></p>}
-          {preview ? <img ref={previewBox} src={preview} alt="Card preview" draggable={false}
+          {ready && readyUrl ? <img src={readyUrl} alt="Your ready-made card" draggable={false} /> : null}
+          {ready ? null : preview ? <img ref={previewBox} src={preview} alt="Card preview" draggable={false}
             onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}
             style={template === "collage" ? { touchAction: "none", cursor: "grab" } : undefined} /> : <div className="cm-wait">Drawing…</div>}
           {preview && (
