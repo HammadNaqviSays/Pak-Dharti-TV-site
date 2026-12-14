@@ -370,7 +370,7 @@ a.lang-ar, span.lang-ar { font-family: var(--f-arabic), serif; }
 /* Pak Dharti TV logo is stamped only on the photo inside an opened article (not on the list/teaser thumbnails) */
 .article-figure .figure-frame { position: relative; }
 .article-figure .figure-frame::after {
-  content: ""; position: absolute; bottom: 14px; inset-inline-end: 14px; width: 84px; height: 84px;
+  content: ""; position: absolute; bottom: 10px; inset-inline-end: 10px; width: 42px; height: 42px;
   background: url("/brand/icon-192.png") center / contain no-repeat;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); opacity: .95; pointer-events: none;
 }
