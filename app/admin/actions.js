@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { timingSafeEqual } from "crypto";
 import { COOKIE, sessionToken, isLoggedIn } from "@/lib/session";
+import { logActivity } from "@/lib/staff";
 import { runInjection, ValidationError } from "@/lib/inject";
 import { approveArticle, rejectArticle, unpublishArticle } from "@/lib/review";
 import { ingestFeeds, processOne, writeFolkTale, pendingSourceCount } from "@/lib/autopilot";
@@ -32,6 +33,7 @@ export async function login(_prev, formData) {
   (await cookies()).set(COOKIE, sessionToken(), {
     httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: 60 * 60 * 12,
   });
+  await logActivity({ email: "owner", role: "owner" }, "owner login");
   revalidatePath("/admin");
   return { ok: true };
 }

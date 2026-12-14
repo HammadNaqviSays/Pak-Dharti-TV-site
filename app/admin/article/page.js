@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
-import { isLoggedIn } from "@/lib/session";
+import { staffOrOwner, logActivity } from "@/lib/staff";
 import GuestArticleForm from "./GuestArticleForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function GuestArticlePage() {
-  if (!(await isLoggedIn())) redirect("/admin");
+  const who = await staffOrOwner();
+  if (!who) redirect("/admin");
+  if (who.role !== "owner") await logActivity(who, "opened: write article");
   return (
     <main className="admin"><div className="wrap">
       <p><a href="/admin">← Mission Control</a></p>

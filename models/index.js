@@ -291,3 +291,18 @@ const ReelEditSchema = new Schema({
 export const ReelEdit = lazyModel("ReelEdit", ReelEditSchema);
 export const ReelFile = lazyModel("ReelFile", ReelFileSchema);
 export const Reel = lazyModel("Reel", ReelSchema);
+
+/* ---------- Team accounts (partners/editors) and what they do ---------- */
+const StaffUserSchema = new Schema({
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  name: String, role: { type: String, enum: ["partner", "editor"], default: "partner" },
+  passHash: String,                       // scrypt: salt:hash (the password itself is never stored)
+  pv: { type: Number, default: 1 },       // raised on every password change / switch-off: old logins stop working
+  mustChange: { type: Boolean, default: true }, active: { type: Boolean, default: true },
+  lastLoginAt: Date,
+}, { timestamps: true });
+export const StaffUser = lazyModel("StaffUser", StaffUserSchema);
+const StaffLogSchema = new Schema({
+  who: String, role: String, action: String, detail: String, at: { type: Date, default: Date.now, expires: 60 * 60 * 24 * 180 },
+});
+export const StaffLog = lazyModel("StaffLog", StaffLogSchema);

@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import mongoose from "mongoose";
-import { isLoggedIn } from "@/lib/session";
+import { staffOrOwner, logActivity } from "@/lib/staff";
 import { connectDB, freshDB } from "@/lib/db";
 import { Article } from "@/models";
 import { isRTL, LANG_NAMES, DICT } from "@/lib/i18n";
@@ -21,7 +21,9 @@ export const maxDuration = 60;
 const LANGS = ["ur", "en"];
 
 export default async function PreviewPage({ params, searchParams }) {
-  if (!(await isLoggedIn())) redirect("/admin");
+  const who = await staffOrOwner();
+  if (!who) redirect("/admin");
+  if (who.role !== "owner") await logActivity(who, "viewed a draft");
   const { id } = await params;
   const { lang: q, redo } = await searchParams;
   if (!mongoose.isValidObjectId(id)) notFound();

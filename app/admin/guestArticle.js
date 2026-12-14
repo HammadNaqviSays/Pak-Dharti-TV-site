@@ -1,5 +1,5 @@
 "use server";
-import { isLoggedIn } from "@/lib/session";
+import { staffOrOwner, logActivity } from "@/lib/staff";
 import { connectDB } from "@/lib/db";
 import { Article, Media, CATEGORIES } from "@/models";
 import { makeSlug } from "@/lib/util";
@@ -17,7 +17,9 @@ async function saveImage(file, credit) {
 
 /** A written article from a guest writer or columnist: both language versions, the writer's name, photo and bio, the picture and its credit. */
 export async function publishGuestArticleAction(fd) {
-  if (!(await isLoggedIn())) return { error: "Not logged in" };
+  const who = await staffOrOwner();
+  if (!who) return { error: "Not logged in" };
+  if (who.role !== "owner" && str(fd, "mode") !== "draft") return { error: "Team accounts can save drafts only. The owner publishes." };
   try {
     const titleEn = str(fd, "titleEn", 200), titleUr = str(fd, "titleUr", 200);
     const bodyEn = str(fd, "bodyEn", 60000), bodyUr = str(fd, "bodyUr", 60000);
@@ -63,6 +65,7 @@ export async function publishGuestArticleAction(fd) {
       publishedAt: mode === "publish" ? new Date() : undefined,
       ...(scheduledAt ? { scheduledAt, autoSocial: true } : {}),
     });
+    await logActivity(who, "draft saved", `${titleEn.slice(0, 80)} (${String(article._id)})`);
     return { ok: true, id: String(article._id), slug: article.slug, status: article.status };
   } catch (e) { return { error: String(e.message || e).slice(0, 200) }; }
 }

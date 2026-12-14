@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { isLoggedIn } from "@/lib/session";
+import { staffOrOwner, logActivity } from "@/lib/staff";
 import { connectDB, freshDB } from "@/lib/db";
 import { Article } from "@/models";
 import { pkDay } from "@/lib/traffic";
@@ -17,7 +17,9 @@ const addDays = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 86400e
 const fmtTime = (d) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Karachi" }).format(new Date(d));
 
 export default async function PublishedPage({ searchParams }) {
-  if (!(await isLoggedIn())) redirect("/admin");
+  const who = await staffOrOwner();
+  if (!who) redirect("/admin");
+  if (who.role !== "owner") await logActivity(who, "viewed: published list");
   const sp = await searchParams;
   const today = pkDay();
   const day = /^\d{4}-\d{2}-\d{2}$/.test(sp.day || "") ? sp.day : today;

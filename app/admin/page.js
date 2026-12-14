@@ -1,4 +1,6 @@
 import { isLoggedIn } from "@/lib/session";
+import { currentStaff } from "@/lib/staff";
+import PartnerHome from "./PartnerHome";
 import { connectDB, freshDB } from "@/lib/db";
 import { Article, Message, Setting } from "@/models";
 import GoldRateForm from "./GoldRateForm";
@@ -32,6 +34,7 @@ function TopBar({ loggedIn }) {
         <AdminInstall />
         {loggedIn && (
           <div style={{ display: "flex", gap: ".5rem" }}>
+            <a className="btn secondary" href="/admin/access">Team access</a>
             <a className="btn secondary" href="/ur" target="_blank" rel="noopener">View site</a>
             <form action={logout}><button className="btn secondary">Log out</button></form>
           </div>
@@ -57,6 +60,8 @@ const Title = ({ a }) => (
 
 export default async function AdminPage() {
   if (!(await isLoggedIn())) {
+    const staff = await currentStaff();
+    if (staff) return <><TopBar /><PartnerHome staff={staff} /></>;
     return <><TopBar /><div className="wrap"><LoginForm /></div></>;
   }
 
