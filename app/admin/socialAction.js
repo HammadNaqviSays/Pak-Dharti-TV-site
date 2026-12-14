@@ -65,11 +65,12 @@ export async function sendSocialAction(fd) {
   const item = { lang, slug, wantFb, wantIg, fbText, fbComment: String(fd.get("fbComment") || "").trim(), igText };
   const ahead = await SocialQueue.countDocuments({ lang, status: { $in: ["queued", "posting"] } });
   if (ahead && await SocialQueue.exists({ lang, slug, status: { $in: ["queued", "posting"] } })) return { error: "This story is already waiting in the posting queue." };
+  const delayMin = Math.max(0, Math.min(1440, parseInt(String(fd.get("delayMin") || "0"), 10) || 0));
   const wait = await waitFor(lang, slug);
   // too early, or others are already waiting: join the queue (first in, first out); it goes out by itself when the gap is over
-  if (!replace && (wait > 0 || ahead > 0)) {
-    await SocialQueue.create({ ...item, media: String(m._id), status: "queued" });
-    const waits = ahead ? ahead * GAP_MS + wait : wait;
+  if (!replace && (delayMin > 0 || wait > 0 || ahead > 0)) {
+    await SocialQueue.create({ ...item, media: String(m._id), status: "queued", ...(delayMin ? { notBefore: new Date(Date.now() + delayMin * 60000) } : {}) });
+    const waits = Math.max(delayMin * 60000, ahead ? ahead * GAP_MS + wait : wait);
     return { queued: true, position: ahead + 1, etaMin: Math.max(1, Math.ceil(waits / 60000)), etaAt: Date.now() + waits };
   }
   const res = await deliver({ ...item, mediaId: String(m._id) });

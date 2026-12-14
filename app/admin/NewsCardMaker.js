@@ -50,6 +50,7 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
   const [sendFb, setSendFb] = useState(true);
   const [sendIg, setSendIg] = useState(true);
   const [sendBusy, setSendBusy] = useState(false);
+  const [delayMin, setDelayMin] = useState(0);
   const [ready, setReady] = useState(null); // a finished card picture, posted exactly as it is
   const [readyUrl, setReadyUrl] = useState("");
   const [sendRes, setSendRes] = useState(null);
@@ -169,7 +170,7 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
     if (!cap?.facebook) return;
     const where = [sendFb && "Facebook", sendIg && "Instagram"].filter(Boolean).join(" + ");
     if (!where) { setSendRes({ error: "Choose Facebook or Instagram." }); return; }
-    if (!window.confirm(`Post this LIVE on ${where} (${lang === "ur" ? "Urdu" : "English"} page)?`)) return;
+    if (!window.confirm(`${delayMin ? `Schedule for ${delayMin} minute(s) from now on` : "Post this LIVE on"} ${where} (${lang === "ur" ? "Urdu" : "English"} page)?`)) return;
     setSendBusy(true); setSendRes(null);
     let stage = "drawing the card";
     try {
@@ -188,6 +189,7 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
       fd.set("fb", sendFb ? "1" : "0"); fd.set("ig", sendIg ? "1" : "0");
       fd.set("fbText", cap.facebook); fd.set("fbComment", cap.facebookComment || ""); fd.set("igText", cap.instagram);
       fd.set("force", force ? "1" : "0");
+      fd.set("delayMin", String(delayMin));
       fd.set("replace", replace ? "1" : "0");
       fd.set("card", new File([blob], "card.jpg", { type: "image/jpeg" }));
       setSendRes(await sendSocialAction(fd));
@@ -332,7 +334,10 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
                   <label className="cm-inline"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /> Post anyway (for example I deleted the old post)</label>
                 )}
                 <label className="cm-inline"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> <strong>Replace the old posts</strong> (deletes the earlier Facebook, Threads and Bluesky posts of this story and posts this card there instead; the post is sent immediately. Instagram cannot be deleted automatically: remove the old Instagram post in the app.)</label>
-                <button type="button" className="btn publish" onClick={sendNow} disabled={sendBusy}>{sendBusy ? "Posting…" : "Post on selected"}</button>
+                <label className="cm-inline">When: <select value={delayMin} onChange={(e) => setDelayMin(Number(e.target.value))}>
+                  <option value={0}>Now</option><option value={5}>In 5 minutes</option><option value={10}>In 10 minutes</option><option value={15}>In 15 minutes</option><option value={30}>In 30 minutes</option><option value={60}>In 1 hour</option>
+                </select></label>
+                <button type="button" className="btn publish" onClick={sendNow} disabled={sendBusy}>{sendBusy ? "Posting…" : delayMin ? "Schedule on selected" : "Post on selected"}</button>
                 {sendRes?.error && <p className="error">{sendRes.error}</p>}
                 {sendRes?.queued && <p className="hint" style={{ color: "#126B3A", fontWeight: 700 }}>✅ Saved in the posting queue (number {sendRes.position}). It will be posted by itself at {new Date(sendRes.etaAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Karachi" })} Pakistan time (in about {sendRes.etaMin} minute(s)), when the gap after the last post is over. The list below counts down. You do not need to press again.</p>}
                 <SocialQueue bump={sendRes?.queued ? 1 : 0} />

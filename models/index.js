@@ -273,7 +273,7 @@ const SocialQueueSchema = new Schema({
   lang: { type: String, default: "ur" }, slug: String, wantFb: Boolean, wantIg: Boolean,
   media: String, fbText: String, fbComment: String, igText: String,
   status: { type: String, enum: ["queued", "posting", "done", "failed", "cancelled"], default: "queued", index: true },
-  claimAt: Date, error: String, result: Schema.Types.Mixed, postedAt: Date,
+  claimAt: Date, notBefore: Date, error: String, result: Schema.Types.Mixed, postedAt: Date,
 }, { timestamps: true });
 export const SocialQueue = lazyModel("SocialQueue", SocialQueueSchema);
 export const Setting = lazyModel("Setting", SettingSchema);
