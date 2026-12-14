@@ -78,7 +78,8 @@ export default async function PreviewPage({ params, searchParams }) {
           summaries={{ ur: a.translations?.ur?.summary ? cleanUrdu(a.translations.ur.summary) : "", en: a.translations?.en?.summary || "" }}
           categories={{ ur: DICT.ur.cats[saneCategory(a.category, a.translations?.en?.title, a.translations?.en?.summary)] || "", en: DICT.en.cats[saneCategory(a.category, a.translations?.en?.title, a.translations?.en?.summary)] || "" }}
           sources={[...new Set((a.sources || []).map((s) => s.name).filter(Boolean))].slice(0, 3).join(", ")}
-          visual={visual} />
+          visual={visual}
+          writer={a.author?.photo ? { name: a.author.name || "", nameUr: a.author.nameUr || "", photo: a.author.photo, credit: a.author.photoCredit || "Courtesy of the writer" } : null} />
       </div>
       <div className={`preview-page lang-${lang}`} dir={isRTL(lang) ? "rtl" : "ltr"} lang={lang}>
         <div className="wrap">

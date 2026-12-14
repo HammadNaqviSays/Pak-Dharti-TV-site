@@ -32,7 +32,7 @@ function readPicture(file, keepAlpha) {
   });
 }
 
-export default function CollageEditor({ vis, setVis }) {
+export default function CollageEditor({ vis, setVis, writer = null }) {
   const people = vis.people || [], flags = vis.flags || [];
   const [q, setQ] = useState(""), [found, setFound] = useState(null), [busy, setBusy] = useState(false);
   const [target, setTarget] = useState(-1);          // -1: add a new person, else replace this one
@@ -246,6 +246,14 @@ export default function CollageEditor({ vis, setVis }) {
         </div>
       </div>
 
+      {writer?.photo && (
+        <div className="cm-row">
+          <button type="button" title="Replace the people on the card with the guest writer's own photo" onClick={() => {
+            set({ people: [{ name: writer.name, nameUr: writer.nameUr, roleUr: "", photo: writer.photo, cutout: "", credit: writer.credit, lay: { nameOff: true } }], sceneOff: true });
+            setTarget(-1); setNote("The writer's photo is now on the card.");
+          }}>👤 Use the writer's photo (replaces the people)</button>
+        </div>
+      )}
       <div className="cm-person" ref={boxRef} style={{ display: "grid", gap: ".5rem" }}>
         <strong>{target >= 0 ? `Change the picture of ${people[target]?.nameUr || people[target]?.name}` : "Add a person"}</strong>
         <div className="cm-row" style={{ flexWrap: "nowrap" }}>

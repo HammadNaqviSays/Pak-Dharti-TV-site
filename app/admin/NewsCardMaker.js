@@ -19,7 +19,7 @@ function download(blob, name) {
 // The summary's first sentence, short enough for one or two lines on the card
 const firstLine = (s = "") => { const t = String(s).split(/(?<=[۔.!?؟])\s/)[0] || ""; return t.length > 110 ? `${t.slice(0, 105)}…` : t; };
 
-export default function NewsCardMaker({ slug, postedCards = {}, titles, image, summaries = {}, categories = {}, sources = "", visual = null }) {
+export default function NewsCardMaker({ slug, postedCards = {}, titles, image, summaries = {}, categories = {}, sources = "", visual = null, writer = null }) {
   const [lang, setLang] = useState(titles.ur ? "ur" : "en");
   const [text, setText] = useState(autoHighlight(titles.ur || titles.en || ""));
   const hasVisual = !!(visual && (visual.people?.length || visual.flags?.length || visual.scene));
@@ -259,7 +259,7 @@ export default function NewsCardMaker({ slug, postedCards = {}, titles, image, s
               </label>
             )}
           </div>
-          {template === "collage" && <CollageEditor vis={vis} setVis={setVis} />}
+          {template === "collage" && <CollageEditor vis={vis} setVis={setVis} writer={writer} />}
           <details className="cm-more">
             <summary>More options (one-line summary, section chip, sources, label, photo link)</summary>
           {(template === "pdnews" || template === "brand" || template === "collage") && (
