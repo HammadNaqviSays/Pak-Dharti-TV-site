@@ -23,6 +23,7 @@ const LANGS = ["ur", "en"];
 export default async function PreviewPage({ params, searchParams }) {
   const who = await staffOrOwner();
   if (!who) redirect("/admin");
+  const isOwner = who.role === "owner";
   if (who.role !== "owner") await logActivity(who, "viewed a draft");
   const { id } = await params;
   const { lang: q, redo } = await searchParams;
@@ -48,6 +49,7 @@ export default async function PreviewPage({ params, searchParams }) {
                 aria-current={l === lang ? "true" : undefined}>{LANG_NAMES[l]}</a>
             ))}
           </nav>
+          {isOwner && (
           <div className="queue">
             <div className="actions" style={{ padding: ".3rem" }}>
               <span className={`status-pill ${a.status}`}>{a.status.replace("_", " ")}</span>
@@ -67,9 +69,11 @@ export default async function PreviewPage({ params, searchParams }) {
               )}
             </div>
           </div>
+          )}
         </div>
       </div>
       <div className="wrap" style={{ paddingTop: "1rem" }}>
+        {isOwner && (<>
         {a.status === "published" && <p className="hint"><strong>Video:</strong> <MakeReelButton slug={a.slug} label={a.reel?.at ? "Make reel again" : "Make reel (video)"} className="btn publish" /> <a className="btn secondary" href="/admin/reels">All reels</a></p>}
         {a.status === "published" && <ShareRow a={a} lang={lang} />}
         <PhotoChanger id={String(a._id)} current={a.image?.url} />
@@ -82,6 +86,7 @@ export default async function PreviewPage({ params, searchParams }) {
           sources={[...new Set((a.sources || []).map((s) => s.name).filter(Boolean))].slice(0, 3).join(", ")}
           visual={visual}
           writer={a.author?.photo ? { name: a.author.name || "", nameUr: a.author.nameUr || "", photo: a.author.photo, credit: a.author.photoCredit || "Courtesy of the writer" } : null} />
+        </>)}
       </div>
       <div className={`preview-page lang-${lang}`} dir={isRTL(lang) ? "rtl" : "ltr"} lang={lang}>
         <div className="wrap">

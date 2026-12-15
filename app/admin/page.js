@@ -61,7 +61,15 @@ const Title = ({ a }) => (
 export default async function AdminPage() {
   if (!(await isLoggedIn())) {
     const staff = await currentStaff();
-    if (staff) return <><TopBar /><PartnerHome staff={staff} /></>;
+    if (staff) {
+      let drafts = [];
+      if (!staff.mustChange) {
+        await connectDB();
+        const rows = await Article.find({ status: "draft", "author.name": { $exists: true, $ne: "" } }, { translations: 1, updatedAt: 1, author: 1 }).sort({ updatedAt: -1 }).limit(12).lean();
+        drafts = rows.map((r) => ({ id: String(r._id), title: r.translations?.ur?.title || r.translations?.en?.title || "(no title)", by: r.author?.name || "", at: r.updatedAt ? r.updatedAt.toISOString() : "" }));
+      }
+      return <><TopBar /><PartnerHome staff={staff} drafts={drafts} /></>;
+    }
     return <><TopBar /><div className="wrap"><LoginForm /></div></>;
   }
 
