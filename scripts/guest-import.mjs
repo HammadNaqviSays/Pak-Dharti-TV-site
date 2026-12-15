@@ -19,6 +19,15 @@ const mediaUrl = async (name, credit) => {
   const m = await Media.create({ data: buf, type: "image/jpeg", size: buf.length, credit });
   return `/api/media/${m._id}`;
 };
+// PROFILE_ONLY=1: set the writer's title line and links on EVERY saved article of this writer (text, picture and status stay as they are)
+if (process.env.PROFILE_ONLY === "1") {
+  const a = d.author, set = { "author.role": a.role, "author.roleUr": a.roleUr, "author.links": a.links };
+  if (a.url) set["author.url"] = a.url;
+  const r = await Article.updateMany({ "author.name": a.name }, { $set: set });
+  console.log(`::notice title=writer profile::${a.name} matched=${r.matchedCount} changed=${r.modifiedCount}`);
+  await mongoose.disconnect();
+  process.exit(0);
+}
 // LINKS_ONLY=1: set just the writer's website / Instagram / Facebook links on the saved article
 if (process.env.LINKS_ONLY === "1") {
   if (!existing) throw new Error("no article with this slug yet");
