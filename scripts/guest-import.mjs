@@ -48,6 +48,15 @@ if (process.env.SCHEDULE_AT) {
   await mongoose.disconnect();
   process.exit(0);
 }
+// MARK_DONE=1: mark the article as already posted to Facebook/Instagram (undo a "send again")
+if (process.env.MARK_DONE === "1") {
+  if (!existing) throw new Error("no article with this slug yet");
+  await Article.updateOne({ _id: existing._id }, { $set: { "social.ur.done": true, "social.ur.again": false, "social.ur.tries": 1 } });
+  const z = await Article.findById(existing._id).select("social.ur.done social.ur.fb social.ur.ig").lean();
+  console.log(`::notice title=guest done::done=${z.social.ur.done} fb=${z.social.ur.fb} ig=${z.social.ur.ig}`);
+  await mongoose.disconnect();
+  process.exit(0);
+}
 // CARD_ONLY=1: attach the hand-made card (card-ur.jpg) to the PUBLISHED article and release it to the automatic Facebook/Instagram posting
 if (process.env.CARD_ONLY === "1") {
   if (!existing) throw new Error("no article with this slug yet");
