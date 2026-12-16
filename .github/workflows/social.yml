@@ -3,7 +3,9 @@
 # The card is saved in the database and Facebook/Instagram fetch it from www.pakdhartitv.com as before.
 name: Social posting
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      burst: { description: "1 = ignore the gap since the last post (editor asked to post now)", required: false, default: "0" }
 permissions:
   contents: read
 concurrency: { group: social, cancel-in-progress: false }
@@ -66,7 +68,7 @@ jobs:
           echo "::notice title=site start::$((SECONDS-T0)) s"
           # ONE story per run (a run starts every 15 minutes); the shared gap keeps cards and stories apart
           for n in 1; do
-            B=""; [ "$n" -gt 1 ] && B="?burst=1"
+            B=""; { [ "$n" -gt 1 ] || [ "${{ inputs.burst }}" = "1" ]; } && B="?burst=1"
             R=$(curl -sS --max-time 240 -w ' [HTTP %{http_code}]' -H "authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/social$B" 2>&1 | tr -d '\n' | head -c 2500)
             echo "::notice title=social $n::$R"
             echo "::notice title=time after story $n::$SECONDS s"
