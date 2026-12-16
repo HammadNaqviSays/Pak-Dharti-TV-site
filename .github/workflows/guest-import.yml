@@ -26,6 +26,7 @@ jobs:
       LINKS_ONLY: ${{ inputs.links_only }}
       PROFILE_ONLY: ${{ inputs.profile_only }}
       CARD_ONLY: ${{ inputs.card_only }}
+      BOOST: ${{ inputs.card_only == '1' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

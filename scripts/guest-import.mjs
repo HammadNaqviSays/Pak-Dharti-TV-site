@@ -55,6 +55,9 @@ if (process.env.CARD_ONLY === "1") {
   const u = await mediaUrl("card-ur.jpg", `Social card ur: ${d.slug}`);
   if (!u) throw new Error("card-ur.jpg not found");
   await Article.updateOne({ _id: existing._id }, { $set: { "social.ur.customCard": u.split("/").pop(), autoSocial: true, "social.ur.done": false, "social.ur.tries": 0 }, $unset: { "social.ur.claimAt": 1 } });
+  if (process.env.BOOST === "1") await Article.updateOne({ _id: existing._id }, { $set: { "placement.priority": 90 } });
+  const z = await Article.findById(existing._id).select("status publishedAt placement autoSocial social.ur").lean();
+  console.log(`::notice title=guest state::status=${z.status} pub=${z.publishedAt?.toISOString?.()} prio=${z.placement?.priority} slot=${z.placement?.slot} auto=${z.autoSocial} ur=${JSON.stringify({ ...z.social?.ur, customCard: !!z.social?.ur?.customCard })}`);
   console.log(`::notice title=guest card::slug=${d.slug} card=${u} queued for Facebook+Instagram`);
   await mongoose.disconnect();
   process.exit(0);
