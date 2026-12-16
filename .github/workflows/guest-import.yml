@@ -9,6 +9,7 @@ on:
       links_only: { description: "1 = only set the writer links (website / Instagram / Facebook)", required: false, default: "0" }
       schedule_at: { description: "UTC time to publish the saved draft, e.g. 2026-11-20T04:00:00Z (none = clear)", required: false, default: "" }
       photo_only: { description: "1 = only swap the writer profile photo (author.jpg), change nothing else", required: false, default: "0" }
+      card_only: { description: "1 = attach card-ur.jpg to the published article and queue it for Facebook/Instagram", required: false, default: "0" }
       image_only: { description: "1 = only swap the article picture (article.jpg), change nothing else", required: false, default: "0" }
 permissions:
   contents: read
@@ -24,6 +25,7 @@ jobs:
       SCHEDULE_AT: ${{ inputs.schedule_at }}
       LINKS_ONLY: ${{ inputs.links_only }}
       PROFILE_ONLY: ${{ inputs.profile_only }}
+      CARD_ONLY: ${{ inputs.card_only }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

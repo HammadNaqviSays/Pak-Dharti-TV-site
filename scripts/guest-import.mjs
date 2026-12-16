@@ -48,6 +48,17 @@ if (process.env.SCHEDULE_AT) {
   await mongoose.disconnect();
   process.exit(0);
 }
+// CARD_ONLY=1: attach the hand-made card (card-ur.jpg) to the PUBLISHED article and release it to the automatic Facebook/Instagram posting
+if (process.env.CARD_ONLY === "1") {
+  if (!existing) throw new Error("no article with this slug yet");
+  if (existing.status !== "published") throw new Error("not published yet");
+  const u = await mediaUrl("card-ur.jpg", `Social card ur: ${d.slug}`);
+  if (!u) throw new Error("card-ur.jpg not found");
+  await Article.updateOne({ _id: existing._id }, { $set: { "social.ur.customCard": u.split("/").pop(), autoSocial: true, "social.ur.done": false, "social.ur.tries": 0 }, $unset: { "social.ur.claimAt": 1 } });
+  console.log(`::notice title=guest card::slug=${d.slug} card=${u} queued for Facebook+Instagram`);
+  await mongoose.disconnect();
+  process.exit(0);
+}
 // PHOTO_ONLY=1: swap just the writer's profile photo (author.jpg) on the saved article
 if (process.env.PHOTO_ONLY === "1") {
   if (!existing) throw new Error("no article with this slug yet");
