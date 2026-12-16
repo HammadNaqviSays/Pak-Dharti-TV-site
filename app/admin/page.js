@@ -118,12 +118,25 @@ export default async function AdminPage() {
     getRates().catch(() => null),
   ]);
   const rmap = await reelMap([...new Set([...published, ...enPublished].map((a) => a.slug))]);
+  const guestDrafts = await Article.find({ status: "draft", "author.name": { $exists: true, $ne: "" } }, { translations: 1, updatedAt: 1, author: 1 }).sort({ updatedAt: -1 }).limit(10).lean();
   const id = (a) => <input type="hidden" name="id" value={String(a._id)} />;
 
   return (
     <>
       <TopBar loggedIn />
       <div className="wrap" style={{ paddingBottom: "3rem" }}>
+        <section className="panel" style={{ margin: "0 0 1rem", border: "2px solid #7a0f16" }}>
+          <h2 style={{ marginTop: 0 }}>Guest articles waiting <span className="count">{guestDrafts.length}</span></h2>
+          {guestDrafts.length === 0 ? <p className="muted">No guest drafts.</p> : (
+            <ul className="queue">
+              {guestDrafts.map((g) => (
+                <li key={String(g._id)}>
+                  <div><strong dir="auto">{g.translations?.ur?.title || g.translations?.en?.title || "(no title)"}</strong><br /><small className="muted">{g.author?.name} · draft · {g.updatedAt ? new Date(g.updatedAt).toLocaleString("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " PKT" : ""}</small></div>
+                  <div className="actions"><a className="btn publish" href={`/admin/preview/${g._id}`}>Open / Publish</a></div>
+                </li>))}
+            </ul>)}
+          <a className="btn secondary" href="/admin/article">✍️ Write a guest article</a>
+        </section>
         <div className="kpis">
           <div className="kpi"><span>Published today</span><strong>{liveToday}</strong></div>
           <div className="kpi"><span>Live on the site</span><strong>{liveTotal}</strong></div>
