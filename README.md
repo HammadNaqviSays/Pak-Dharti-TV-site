@@ -1,6 +1,6 @@
 # Pak Dharti TV
 
-A multilingual news portal (English, اردو, العربية, Deutsch) with an AI content pipeline,
+A bilingual news portal (English and اردو) with an AI content pipeline,
 an editorial control panel, and a readership analytics layer.
 
 **Live:** https://www.pakdhartitv.com  ·  **Stack:** Next.js 15 on Cloudflare Workers (OpenNext), MongoDB Atlas, Google Gemini API, GitHub Actions
@@ -12,6 +12,7 @@ an editorial control panel, and a readership analytics layer.
   writes one original article from multiple sources, and translates it into 3 languages.
 - **Mission Control (`/admin`)** — an editor writes a topic or angle and gets a finished
   4-language article with an image, published to the breaking band or sent to a review queue.
+- **Languages** — the live site runs in English and Urdu. The engine and templates can also produce Arabic and German; those languages are not published at the moment.
 - **Right-to-left support** — Urdu in Nastaliq, Arabic in Naskh, correct `dir`/`lang` and `hreflang` SEO.
 - **Analytics** — per-language view tracking, daily stats, CSV export and a Python analysis notebook.
 
