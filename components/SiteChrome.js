@@ -98,6 +98,7 @@ export function SiteFooter({ lang }) {
             <a href={`/${lang}/team`}>{lang === "ur" ? "ہماری ٹیم" : "Our team"}</a>
           </nav>
           © {new Date().getFullYear()} {t.site}. {t.rights}
+          <p style={{ margin: ".4rem 0 0", fontSize: ".8rem" }}>Developed and Designed By: Syed Hammad Hassan</p>
         </div>
       </div>
     </footer>
