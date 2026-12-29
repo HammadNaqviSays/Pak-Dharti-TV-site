@@ -1,0 +1,23 @@
+# Read-only: saves the newest posted cards as image files (downloaded by hand from the run). Run by hand.
+name: last-cards
+on:
+  workflow_dispatch:
+    inputs:
+      n: { description: "how many cards", required: false, default: "3" }
+permissions:
+  contents: read
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      N: ${{ inputs.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund 2>&1 | tail -1
+      - run: node scripts/last-cards.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: cards, path: out/ }
