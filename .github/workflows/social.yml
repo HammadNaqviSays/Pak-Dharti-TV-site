@@ -66,6 +66,11 @@ jobs:
           T0=$SECONDS
           for i in $(seq 1 40); do curl -s -o /dev/null http://localhost:3000/robots.txt && break; sleep 1; done
           echo "::notice title=site start::$((SECONDS-T0)) s"
+          # Rate cards go FIRST: when a card is due it takes this run's slot, and the story waits for the next run.
+          # (They used to run after the story, so a story posted a moment earlier always made the card wait for the gap, and cards starved.)
+          R2=$(curl -sS --max-time 240 -w ' [HTTP %{http_code}]' -H "authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/rates 2>&1 | tr -d '\n' | head -c 2500)
+          echo "::notice title=rate cards::$R2"
+          echo "::notice title=time after rates::$SECONDS s"
           # ONE story per run (a run starts every 15 minutes); the shared gap keeps cards and stories apart
           for n in 1; do
             B=""; { [ "$n" -gt 1 ] || [ "${{ inputs.burst }}" = "1" ]; } && B="?burst=1"
@@ -74,9 +79,6 @@ jobs:
             echo "::notice title=time after story $n::$SECONDS s"
             echo "$R" | grep -q '"postId"' || break
           done
-          R2=$(curl -sS --max-time 240 -w ' [HTTP %{http_code}]' -H "authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/rates 2>&1 | tr -d '\n' | head -c 2500)
-          echo "::notice title=rate cards::$R2"
-          echo "::notice title=time after rates::$SECONDS s"
           # mandi card: checked only on the fixed 2-hourly run (even UTC hours, first half hour), drawn in the Chrome already on this machine
           H=$(date -u +%H); MI=$(date -u +%M)
           if [ $((10#$H % 2)) -eq 0 ] && [ $((10#$MI)) -lt 30 ]; then
