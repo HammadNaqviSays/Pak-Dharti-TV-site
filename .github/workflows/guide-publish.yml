@@ -11,7 +11,7 @@ jobs:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       KEYS: passport-fee,nadra-fees,gain-weight,lose-weight,hec-attestation,ibcc-attestation,mofa-apostille,height-growth,clear-skin-acne,ntn-registration,driving-licence-punjab,sehat-card-punjab,token-tax-punjab
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund 2>&1 | tail -1
