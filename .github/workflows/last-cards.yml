@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       n: { description: "how many cards", required: false, default: "3" }
+      pattern: { description: "regex on the card credit, e.g. ^Auto rate card fuel", required: false, default: "^Auto (rate|social) card" }
 permissions:
   contents: write
 jobs:
@@ -13,6 +14,7 @@ jobs:
     env:
       MONGODB_URI: ${{ secrets.MONGODB_URI }}
       N: ${{ inputs.n }}
+      PATTERN: ${{ inputs.pattern }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

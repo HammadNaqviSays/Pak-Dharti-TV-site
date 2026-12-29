@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { Media } from "../models/index.js";
 await mongoose.connect(process.env.MONGODB_URI, { dbName: process.env.MONGODB_DB || "pakdharti" });
 fs.mkdirSync("out", { recursive: true });
-const list = await Media.find({ credit: /^Auto (rate|social) card/ }).sort({ _id: -1 }).limit(Number(process.env.N || 3)).select("credit type _id data").lean();
+const list = await Media.find({ credit: new RegExp(process.env.PATTERN || "^Auto (rate|social) card") }).sort({ _id: -1 }).limit(Number(process.env.N || 3)).select("credit type _id data").lean();
 let i = 0;
 for (const m of list) {
   const ext = m.type === "image/png" ? "png" : "jpg";
