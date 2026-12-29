@@ -9,7 +9,9 @@ let i = 0;
 for (const m of list) {
   const ext = m.type === "image/png" ? "png" : "jpg";
   const f = `out/${++i}.${ext}`;
-  fs.writeFileSync(f, m.data.buffer ? Buffer.from(m.data.buffer) : Buffer.from(m.data));
+  let buf = m.data ? (m.data.buffer ? Buffer.from(m.data.buffer) : Buffer.from(m.data)) : null;
+  if (!buf?.length) { const r = await fetch(`https://www.pakdhartitv.com/api/media/${m._id}`); if (!r.ok) throw new Error(`media ${m._id}: HTTP ${r.status}`); buf = Buffer.from(await r.arrayBuffer()); }
+  fs.writeFileSync(f, buf);
   console.log(`::notice title=card ${i}::${m.credit} | created ${m._id.getTimestamp().toISOString()} | ${f}`);
 }
 await mongoose.disconnect();
