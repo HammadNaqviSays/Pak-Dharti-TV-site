@@ -40,7 +40,7 @@ jobs:
               except Exception as e:
                   print(name, q, "failed", type(e).__name__)
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: samples
           path: out/
