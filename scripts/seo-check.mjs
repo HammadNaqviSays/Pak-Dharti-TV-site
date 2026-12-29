@@ -11,11 +11,13 @@ console.log(`::notice title=news-sitemap::status ${nm.r.status}, ${(nm.t.match(/
 const rb = await get("/robots.txt");
 console.log(`::notice title=robots::status ${rb.r.status}, sitemap lines ${(rb.t.match(/Sitemap:/gi) || []).length}, disallow /admin ${/Disallow: \/admin/.test(rb.t)}`);
 const sample = ["/", "/en", "/ur", "/de", "/ur/petrol-price", "/en/petrol-price", "/ur/today", "/en/team", news[0], news[Math.floor(news.length / 2)], news[news.length - 1], "/ur/news/does-not-exist-xyz"].filter(Boolean);
+let ix = 0;
 for (const p of sample) {
+  ix++;
   try {
     const { r, t } = await get(p);
     const ld = [...t.matchAll(/"@type":"([A-Za-z]+)"/g)].map((m) => m[1]);
     const robots = one(t, /<meta name="robots" content="([^"]+)"/);
-    console.log(`::notice title=${p.slice(0, 40)}::HTTP ${r.status}${r.headers.get("location") ? " -> " + r.headers.get("location") : ""} | title: ${one(t, /<title>([^<]*)<\/title>/)} | desc: ${one(t, /<meta name="description" content="([^"]*)"/).slice(0, 60)} | canonical: ${one(t, /<link rel="canonical" href="([^"]+)"/)} | robots: ${robots} | hreflang ${(t.match(/hreflang=/g) || []).length} | h1 ${(t.match(/<h1[ >]/g) || []).length} | ld: ${[...new Set(ld)].join(",") || "-"} | og:image ${/og:image/.test(t)}`);
+    console.log(`::notice title=page ${ix}::${p.slice(0, 70)} | HTTP ${r.status}${r.headers.get("location") ? " -> " + r.headers.get("location") : ""} | title: ${one(t, /<title>([^<]*)<\/title>/)} | desc: ${one(t, /<meta name="description" content="([^"]*)"/).slice(0, 60)} | canonical: ${one(t, /<link rel="canonical" href="([^"]+)"/)} | robots: ${robots} | hreflang ${(t.match(/hreflang=/g) || []).length} | h1 ${(t.match(/<h1[ >]/g) || []).length} | ld: ${[...new Set(ld)].join(",") || "-"} | og:image ${/og:image/.test(t)}`);
   } catch (e) { console.log(`::notice title=${p}::ERROR ${e.message}`); }
 }
